@@ -16,7 +16,11 @@ type Breakdown = {
   demand_label?: string | null; tax_label?: string | null; tax_amount?: string | null; tax_mode?: string | null;
 };
 
-export function FareWorkings({ quote }: { quote: FareQuote }) {
+/**
+ * 29 Nov (review): with a `title` ("Price details · Sedan") the breakdown is open on the choose
+ * screen, so the rider sees every toll, fee and the waiting terms before booking.
+ */
+export function FareWorkings({ quote, title }: { quote: FareQuote; title?: string }) {
   const tr = useTr();
   const { locale } = useLocale();
   const b = (quote.fare_breakdown ?? {}) as Breakdown;
@@ -29,8 +33,8 @@ export function FareWorkings({ quote }: { quote: FareQuote }) {
   const wait = quote.waiting_terms;
   return (
     <>
-      <details className="a14">
-        <summary className="amut">{tr('How this fare is worked out')}</summary>
+      <details className="a14" open={title ? true : undefined} data-testid="price-details">
+        <summary className={title ? 'ab' : 'amut'}>{title ?? tr('How this fare is worked out')}</summary>
         {quote.fare_lines ? (
           <div className="a14" style={{ marginTop: 8 }}><FareLinesList lines={quote.fare_lines} compact /></div>
         ) : (

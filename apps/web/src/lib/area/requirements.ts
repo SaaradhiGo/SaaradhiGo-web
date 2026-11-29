@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, api } from '@/lib/api';
+import { ApiError, publicApi } from '@/lib/api';
 import { readRiderToken } from '@/lib/publicAuth';
 import { describeFileProblem } from '@/lib/uploads';
 import { areaGet, areaPatch, areaPost } from './api';
@@ -76,7 +76,7 @@ export type Catalogue = { type: string; makes: { make: string; models: { id: num
 export const requirements = () => areaGet<Requirements>('/driver/requirements/');
 export const savePersonal = (body: Record<string, unknown>) => areaPatch<{ personal: Personal; checklist: Checklist }>('/driver/personal/', body);
 export const saveIdentity = (body: Record<string, unknown>) => areaPatch<{ identity: Identity; checklist: Checklist }>('/driver/identity/', body);
-export const savePayoutMethod = (body: Record<string, unknown>) => api.put<PayoutMethod>('/driver/payout-method/', body, readRiderToken());
+export const savePayoutMethod = (body: Record<string, unknown>) => publicApi.put<PayoutMethod>('/driver/payout-method/', body, readRiderToken());
 export const stripeOnboarding = () => areaPost<{ url: string; stripe_status: string }>('/driver/payout-method/stripe/', {
   return_url: typeof window !== 'undefined' ? `${window.location.origin}/driver/profile?stripe=return#payouts` : '',
 });
@@ -91,7 +91,7 @@ export async function uploadFile(target: 'personal' | 'identity' | { vehicle: nu
   const form = new FormData();
   form.append(field, file, file.name);
   const path = typeof target === 'string' ? `/driver/${target}/` : `/driver/vehicles/${target.vehicle}/`;
-  return api.patchForm(path, form, readRiderToken());
+  return publicApi.patchForm(path, form, readRiderToken());
 }
 
 export const STATUS_LABEL: Record<ItemStatus, string> = {

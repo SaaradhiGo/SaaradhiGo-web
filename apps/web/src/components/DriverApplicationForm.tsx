@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Field, SubmitButton } from '@/components/form';
 import { useTr } from '@/i18n/website';
-import { api, ApiError } from '@/lib/api';
+import { publicApi, ApiError } from '@/lib/api';
 import { fetchZones, type Zone } from '@/lib/markets';
 import { messageFor } from '@/lib/publicAuth';
 
@@ -41,7 +41,7 @@ export default function DriverApplicationForm() {
     setError(null);
     setBusy(true);
     try {
-      const res = await api.post<{ city: string }>('/platform/driver-applications/', {
+      const res = await publicApi.post<{ city: string }>('/platform/driver-applications/', {
         full_name: name.trim(),
         phone_number: phone.trim(),
         city,

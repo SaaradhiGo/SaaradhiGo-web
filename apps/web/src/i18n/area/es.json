@@ -878,5 +878,7 @@
   "Collected on behalf of the airport. Your driver pays it at the gate.": "Cobrado en nombre del aeropuerto. Tu conductor lo paga en la entrada.",
   "Collected on behalf of the venue. Your driver pays it at the gate.": "Cobrado en nombre del recinto. Tu conductor lo paga en la entrada.",
   "Includes {amount} in tolls and fees collected on behalf of others. It does not change after you book.": "Incluye {amount} en peajes y tarifas cobrados en nombre de terceros. No cambia después de reservar.",
-  "Waiting: the first {free} min are free, then {rate}/min. Waiting goes to your driver.": "Espera: los primeros {free} min son gratis, luego {rate}/min. La espera es para tu conductor."
+  "Waiting: the first {free} min are free, then {rate}/min. Waiting goes to your driver.": "Espera: los primeros {free} min son gratis, luego {rate}/min. La espera es para tu conductor.",
+  "Includes {amount} tolls & fees": "Incluye {amount} en peajes y tarifas",
+  "Price details": "Detalles del precio"
 }

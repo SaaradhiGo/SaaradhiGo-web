@@ -133,6 +133,20 @@ export function visitorIp(req: NextRequest): string | null {
 
 const PASS_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'retry-after', 'x-request-id'];
 
+/**
+ * Whether a staff call came from a console page. No Referer (a script, a test client) is let
+ * through: the cookie is SameSite=Strict and Path=/api/staff, so only this site's pages carry it.
+ */
+export function fromConsolePage(referer: string | null): boolean {
+  if (!referer) return true;
+  try {
+    const p = new URL(referer).pathname;
+    return p === '/ops' || p.startsWith('/ops/');
+  } catch {
+    return false;
+  }
+}
+
 /** Forward one request to the backend as this principal. */
 export async function proxy(req: NextRequest, who: Principal): Promise<NextResponse> {
   if (req.headers.get('x-sg-bff') !== '1') return NextResponse.json({ error: { code: 'BFF_HEADER_REQUIRED' } }, { status: 403 });
@@ -141,6 +155,11 @@ export async function proxy(req: NextRequest, who: Principal): Promise<NextRespo
   // QA, 14 Nov: `?to=/a/?b=1&c=2` arrives as `?to=%2Fa%2F%3Fb%3D1&c=2`), so it cannot be trusted.
   const path = safePath(req.headers.get('x-sg-path'));
   if (!path) return NextResponse.json({ error: { code: 'BAD_PATH' } }, { status: 400 });
+  // 29 Nov (review): the staff session answers console pages only. A public or rider page that
+  // reaches /api/staff (the browser names the page in Referer) is refused before a cookie is read.
+  if (who === 'staff' && !fromConsolePage(req.headers.get('referer'))) {
+    return NextResponse.json({ error: { code: 'STAFF_SESSION_OFF_CONSOLE', message: 'This page cannot use the console session.' } }, { status: 403 });
+  }
   const c = COOKIES[who];
   const anonymous = NO_SESSION.test(path);
   let access = anonymous ? null : req.cookies.get(c.at)?.value || null;

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { api } from '@/lib/api';
+import { publicApi } from '@/lib/api';
 import { POLICY_PAGES } from '@/lib/legal';
 
 /**
@@ -46,7 +46,7 @@ export function SmsConsent({
 export async function saveSmsMarketingConsent(ticked: boolean) {
   if (!ticked) return;
   try {
-    await api.put('/notifications/preferences/', {
+    await publicApi.put('/notifications/preferences/', {
       channel: 'sms', category: 'promotional', opted_in: true, wording_version: SMS_MARKETING.version,
     });
   } catch {

@@ -160,9 +160,12 @@ export function RideChoose({ guest = false }: { guest?: boolean }) {
         const methods = payMethods(opts?.payment?.methods, guest ? fromZone : null, usZone);
         setPay((p) => p ?? (draft?.pay && methods.includes(draft.pay) ? draft.pay : opts?.payment?.default && methods.includes(opts.payment.default) ? opts.payment.default : methods[0] ?? null));
         const bookable = (o: Option) => o.quote && o.quote.drivers_nearby !== false;
-        // The class chosen before signing in comes back chosen.
+        // The class chosen before signing in comes back chosen. 29 Nov (review): with no driver
+        // nearby a class can still be chosen, to see its price details; it just cannot be booked.
+        const priced = (o: Option) => Boolean(o.quote);
         const kept = quotes.find((o) => o.type === draft?.pick && bookable(o))?.type;
-        setPicked((p) => (p && quotes.some((o) => o.type === p && bookable(o)) ? p : kept ?? quotes.find(bookable)?.type ?? null));
+        setPicked((p) => (p && quotes.some((o) => o.type === p && bookable(o)) ? p
+          : kept ?? quotes.find(bookable)?.type ?? (p && quotes.some((o) => o.type === p && priced(o)) ? p : quotes.find(priced)?.type ?? null)));
       } catch {
         if (live) { setOptions([]); setError(tr('We could not load fares. Try again.')); }
       }
@@ -209,6 +212,8 @@ export function RideChoose({ guest = false }: { guest?: boolean }) {
     router.push(`/sign-in?${why ? `why=${why}&` : ''}next=${next}`);
   }
   const chosen = options?.find((o) => o.type === picked && !nobody(o)) ?? null;
+  /** The class whose price details show: the chosen one, even with no driver nearby (29 Nov). */
+  const viewed = options?.find((o) => o.type === picked && o.quote) ?? null;
   const chosenFare = chosen?.quote ? money(chosen.quote.estimated_fare, chosen.quote.currency, locale) : null;
   // How long the quote holds, as the server issued it; nothing when it says nothing.
   const exp = chosen?.quote?.quote_expires_at ? Date.parse(chosen.quote.quote_expires_at) : NaN;
@@ -349,8 +354,11 @@ export function RideChoose({ guest = false }: { guest?: boolean }) {
             const fare = o.quote ? money(o.quote.estimated_fare, o.quote.currency, locale) : null;
             const none = nobody(o);
             const mins = none ? null : o.quote?.pickup_eta_min;
-            const usable = Boolean(fare) && !none;
+            const usable = Boolean(fare);
             const on = usable && o.type === picked;
+            // 29 Nov (review): the tolls and fees inside this class's locked fare, before booking.
+            const extras = (o.quote?.fare_lines?.extras ?? []).filter((x) => x.on_behalf);
+            const extrasSum = extras.reduce((sum, x) => sum + Number(x.amount), 0);
             const seats = SEATS[o.type.toLowerCase()];
             const Glyph = CLASS_ICON[o.type.toLowerCase()] ?? IconCar;
             return (
@@ -365,10 +373,15 @@ export function RideChoose({ guest = false }: { guest?: boolean }) {
                   </span>
                   {none ? <span className="a14 amut">{tr('No drivers nearby')}</span>
                     : seats ? <span className="a14 amut arow" style={{ gap: 10 }}><IUser size={14} />{seats} {tr('seats')}</span> : null}
+                  {extrasSum > 0 && (
+                    <span className="a14 amut" style={{ display: 'block' }} data-testid={`class-extras-${o.type}`}>
+                      {tr('Includes {amount} tolls & fees').replace('{amount}', money(extrasSum, o.quote?.currency, locale) ?? '')}
+                    </span>
+                  )}
                 </span>
                 <span style={{ textAlign: 'right' }}>
                   <span className="a20" style={{ display: 'block' }}>{fare ?? tr('No fare')}</span>
-                  {fare && !none && <span className="arow a14 agrn" style={{ gap: 4, justifyContent: 'flex-end' }}><ILock size={14} />{tr('Locked')}</span>}
+                  {fare && <span className="arow a14 agrn" style={{ gap: 4, justifyContent: 'flex-end' }}><ILock size={14} />{tr('Locked')}</span>}
                 </span>
                 {on && <span className="achoice__tick" aria-hidden="true"><ICheck size={14} /></span>}
               </button>
@@ -416,7 +429,7 @@ export function RideChoose({ guest = false }: { guest?: boolean }) {
           <ILock size={16} />{tr('The fare you book is the fare you pay.')}
           {holdMin !== null && <> {tr(holdMin === 1 ? 'Held for {n} minute.' : 'Held for {n} minutes.').replace('{n}', `${holdMin}`)}</>}
         </div>}
-        {chosen?.quote ? <FareWorkings quote={chosen.quote} /> : null}
+        {viewed?.quote ? <FareWorkings key={viewed.type} quote={viewed.quote} title={`${tr('Price details')} · ${className(viewed.type)}`} /> : null}
         {error && <p className="a14 ared" role="alert">{error}</p>}
         {unpaid && <UnpaidTripCard trip={unpaid} onPaid={() => {
           setExtra((x) => (x ? { ...x, payment: { ...x.payment, unpaid_trip: null } } : x));

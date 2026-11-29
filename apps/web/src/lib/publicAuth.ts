@@ -27,7 +27,7 @@
 // site's server (lib/session/bff.ts); page script never sees them and nothing is written to
 // localStorage or sessionStorage but the account's display copy (name, role).
 
-import { ApiError, RIDER_SESSION, accountMemory, api, forgetRideDrafts, signOutRider, signedIn } from './api';
+import { ApiError, RIDER_SESSION, accountMemory, publicApi, forgetRideDrafts, signOutRider, signedIn } from './api';
 
 export const RIDER_TOKEN_KEY = 'saaradhi_rider_access_token';
 export const RIDER_REFRESH_KEY = 'saaradhi_rider_refresh_token';
@@ -79,7 +79,7 @@ function writeSessionUser(user: SessionUser | null) {
 export async function fetchProfile(): Promise<SessionUser | null> {
   const token = readRiderToken();
   if (!token) return null;
-  const user = await api.get<SessionUser>('/auth/profile/', token);
+  const user = await publicApi.get<SessionUser>('/auth/profile/', token);
   writeSessionUser(user);
   announceSession();
   return user;
@@ -91,7 +91,7 @@ export async function updateProfile(patch: {
   email?: string;
 }): Promise<SessionUser> {
   const token = readRiderToken();
-  const user = await api.patch<SessionUser>('/auth/update/', patch, token);
+  const user = await publicApi.patch<SessionUser>('/auth/update/', patch, token);
   writeSessionUser(user);
   announceSession();
   return user;
@@ -196,7 +196,7 @@ export async function registerAccount(input: RegisterInput) {
   // whether a particular address was already registered. It is false where
   // the server cannot send mail, in which case the account is ready to use
   // and telling someone to check an inbox would be a lie.
-  return api.post<{ message?: string; verification_required?: boolean }>(
+  return publicApi.post<{ message?: string; verification_required?: boolean }>(
     '/auth/email/register/', {
     full_name: input.fullName.trim(),
     phone_number: normalisePhone(input.phone),
@@ -221,7 +221,7 @@ export async function registerAccount(input: RegisterInput) {
  * single-use proof that `registerAccount` must carry.
  */
 export async function verifyPhoneForSignup(phone: string, otp: string) {
-  return api.post<{ phone_proof: string; expires_in?: number }>('/auth/otp/verify/', {
+  return publicApi.post<{ phone_proof: string; expires_in?: number }>('/auth/otp/verify/', {
     phone_number: normalisePhone(phone),
     otp: otp.trim(),
   }, null);
@@ -320,7 +320,7 @@ export async function signInWithEmail(
   password: string,
   expectedRole?: PublicRole,
 ) {
-  const data = await api.post<LoginResp>('/auth/email/login/', {
+  const data = await publicApi.post<LoginResp>('/auth/email/login/', {
     email: email.trim(),
     password,
   }, RIDER_SESSION);
@@ -335,7 +335,7 @@ export async function signInWithEmail(
  * signs the new rider in at once; the confirmation link it sends does not block anything.
  */
 export async function registerRider(input: { fullName: string; email: string; password: string }) {
-  const data = await api.post<LoginResp>('/auth/email/register/', {
+  const data = await publicApi.post<LoginResp>('/auth/email/register/', {
     full_name: input.fullName.trim(),
     email: input.email.trim(),
     password: input.password,
@@ -377,7 +377,7 @@ export async function sendPublicOtp(phone: string, role: PublicRole) {
         + 'with your email and password, or use an approved QA test number.',
     );
   }
-  return api.post<{ message?: string }>('/auth/otp/', {
+  return publicApi.post<{ message?: string }>('/auth/otp/', {
     phone_number: normalisePhone(phone),
     role,
   }, null);
@@ -388,7 +388,7 @@ export async function verifyPublicOtp(
   otp: string,
   expectedRole?: PublicRole,
 ) {
-  const data = await api.post<LoginResp>('/auth/login/', {
+  const data = await publicApi.post<LoginResp>('/auth/login/', {
     phone_number: normalisePhone(phone),
     otp: otp.trim(),
   }, RIDER_SESSION);
@@ -403,7 +403,7 @@ export async function verifyPublicOtp(
 // ---------------------------------------------------------------------------
 
 export async function requestPasswordReset(email: string) {
-  return api.post<{ message?: string }>('/auth/password/forgot/', {
+  return publicApi.post<{ message?: string }>('/auth/password/forgot/', {
     email: email.trim(),
   }, null);
 }
@@ -413,7 +413,7 @@ export async function resetPassword(
   token: string,
   newPassword: string,
 ) {
-  return api.post<{ message?: string }>('/auth/password/reset/', {
+  return publicApi.post<{ message?: string }>('/auth/password/reset/', {
     uid,
     token,
     new_password: newPassword,
@@ -421,7 +421,7 @@ export async function resetPassword(
 }
 
 export async function confirmEmailVerification(uid: string, token: string) {
-  return api.post<{ message?: string }>('/auth/email/verify/confirm/', {
+  return publicApi.post<{ message?: string }>('/auth/email/verify/confirm/', {
     uid,
     token,
   }, null);

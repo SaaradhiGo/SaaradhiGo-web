@@ -21,7 +21,7 @@
 // `vehicle_type` is sent as the catalogue string the server gave us, never a
 // value this file invents.
 
-import { ApiError, api } from './api';
+import { ApiError, publicApi } from './api';
 import { readRiderToken } from './publicAuth';
 import type { FareLines } from './area/rider';
 
@@ -74,8 +74,8 @@ export type FareQuote = {
 
 /** "Tell me when we launch" (13 Nov): idempotent per rider and city. */
 export async function tellMeAtLaunch(at: { lat: number; lng: number }) {
-  const { api } = await import('./api');
-  return api.post<{ city: string; already_live: boolean }>('/platform/launch-interest/', at);
+  const { publicApi } = await import('./api');
+  return publicApi.post<{ city: string; already_live: boolean }>('/platform/launch-interest/', at);
 }
 
 /** Seats per class, as the rider app shows them. */
@@ -102,7 +102,7 @@ export function rideMeta(type: string, quote: FareQuote | null | undefined): str
 
 /** Which categories can actually be priced at this pickup point. */
 export async function serviceabilityAt(point: LatLng): Promise<Serviceability> {
-  return api.get<Serviceability>(
+  return publicApi.get<Serviceability>(
     `/pricing/vehicle-types/?lat=${point.lat}&lng=${point.lng}`,
   );
 }
@@ -118,7 +118,7 @@ export async function quoteFare(params: {
   durationMin: number;
   vehicleType: string;
 }): Promise<FareQuote> {
-  return api.post<FareQuote>(
+  return publicApi.post<FareQuote>(
     '/ride/estimate-fare/',
     {
       pickup_lat: params.pickup.lat,
@@ -184,7 +184,7 @@ export async function searchPlaces(
   // with Banjara Hills nowhere in the list. The server already accepts a
   // `location` bias and passes it to the provider; it simply was not being
   // sent.
-  const data = await api.post<{ predictions?: Place[]; results?: Place[] }>(
+  const data = await publicApi.post<{ predictions?: Place[]; results?: Place[] }>(
     '/ride/maps/geocode',
     {
       input: query,
@@ -204,7 +204,7 @@ export async function placeToPoint(
 ): Promise<LatLng | null> {
   const token = sessionToken(field);
   endSearchSession(field);
-  const data = await api.post<{
+  const data = await publicApi.post<{
     location?: { lat?: number; lng?: number };
     result?: { geometry?: { location?: { lat: number; lng: number } } };
   }>('/ride/maps/place-details', { place_id: placeId, session_token: token }, readRiderToken());
@@ -243,7 +243,7 @@ export async function routeBetween(
   origin: LatLng,
   destination: LatLng,
 ): Promise<RouteLine | null> {
-  const data = await api.post<{
+  const data = await publicApi.post<{
     status?: string;
     routes?: Array<{
       legs?: Array<{
@@ -342,7 +342,7 @@ export class RideSocket {
     this.onState('connecting');
     // 14 Nov: the page holds no token, so the socket opens with a single-use, 30-second ticket
     // issued to the session (POST /auth/ws-ticket/), never a token in the URL.
-    void api.post<{ ticket?: string }>('/auth/ws-ticket/', {}, session)
+    void publicApi.post<{ ticket?: string }>('/auth/ws-ticket/', {}, session)
       .then((r) => {
         if (this.closedByUs) return;
         if (!r?.ticket) { this.onState('closed'); return; }
@@ -411,15 +411,15 @@ export const RIDER_CANCEL_REASONS = CANCEL_WITH_DRIVER;
 /** What cancelling now costs (9 Nov): free (and until when), or the fee due on the next ride. */
 export type CancelPreview = { free: boolean; free_until: string | null; fee: string | null; currency: string };
 export async function cancelPreview(tripId: number | string) {
-  return api.get<CancelPreview>(`/ride/trip/${tripId}/cancel-preview/`, readRiderToken());
+  return publicApi.get<CancelPreview>(`/ride/trip/${tripId}/cancel-preview/`, readRiderToken());
 }
 
 export async function cancelTrip(tripId: number | string, reason: string) {
-  return api.post(`/ride/trip/${tripId}/cancel/`, { reason }, readRiderToken());
+  return publicApi.post(`/ride/trip/${tripId}/cancel/`, { reason }, readRiderToken());
 }
 
 export async function tripDetail(tripId: number | string) {
-  return api.get<Record<string, unknown>>(
+  return publicApi.get<Record<string, unknown>>(
     `/ride/trip/${tripId}/`,
     readRiderToken(),
   );
@@ -429,7 +429,7 @@ export async function rideHistory() {
   // `/ride/ride-history/`, not `/ride/history/`. The shorter path 404s --
   // caught by calling it against deployed QA with a real rider token, which
   // is the only way a wrong URL ever shows up: it type-checks perfectly.
-  const data = await api.get<{ results?: unknown[] }>(
+  const data = await publicApi.get<{ results?: unknown[] }>(
     '/ride/ride-history/',
     readRiderToken(),
   );
