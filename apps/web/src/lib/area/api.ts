@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, RIDER_SESSION, api } from '@/lib/api';
+import { ApiError, RIDER_SESSION, publicApi } from '@/lib/api';
 import { clearRiderTokens, readRiderToken } from '@/lib/publicAuth';
 import { tagEndpoint } from '@/lib/report';
 
@@ -46,17 +46,17 @@ async function withSession<T>(go: (token: string) => Promise<T>): Promise<T> {
 
 // Always RIDER_SESSION, never `undefined`: `undefined` means the console's session to api.ts.
 export async function areaGet<T>(path: string): Promise<T> {
-  return withSession((t) => api.get<T>(path, t)).catch((e) => { throw tagEndpoint(e, path); });
+  return withSession((t) => publicApi.get<T>(path, t)).catch((e) => { throw tagEndpoint(e, path); });
 }
 
 export async function areaPost<T>(path: string, body: unknown): Promise<T> {
-  return withSession((t) => api.post<T>(path, body, t)).catch((e) => { throw tagEndpoint(e, path); });
+  return withSession((t) => publicApi.post<T>(path, body, t)).catch((e) => { throw tagEndpoint(e, path); });
 }
 
 export async function areaPatch<T>(path: string, body: unknown): Promise<T> {
-  return withSession((t) => api.patch<T>(path, body, t)).catch((e) => { throw tagEndpoint(e, path); });
+  return withSession((t) => publicApi.patch<T>(path, body, t)).catch((e) => { throw tagEndpoint(e, path); });
 }
 
 export async function areaDelete<T>(path: string): Promise<T> {
-  return withSession((t) => api.delete<T>(path, t)).catch((e) => { throw tagEndpoint(e, path); });
+  return withSession((t) => publicApi.delete<T>(path, t)).catch((e) => { throw tagEndpoint(e, path); });
 }

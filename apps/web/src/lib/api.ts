@@ -193,6 +193,11 @@ export async function bffFetch(
   path: string,
   { body, type, signal }: { body?: BodyInit; type?: string; signal?: AbortSignal } = {},
 ): Promise<Response> {
+  // 29 Nov (review): the staff session is the console's alone. A public or rider page that asks for
+  // it is a bug; refuse here, before the browser sends the staff cookie anywhere.
+  if (who === 'staff' && typeof window !== 'undefined' && !onConsolePage(window.location.pathname)) {
+    throw new ApiError(403, 'STAFF_SESSION_OFF_CONSOLE', 'This page cannot use the console session.', false);
+  }
   await adoptLegacySession(who);
   // The path goes exactly in `x-sg-path`, which the server reads; the `?to=` copy is for logs only
   // (Next re-encodes a route's query string, so the server never reads it).
@@ -421,6 +426,30 @@ export async function apiDownload(path: string, who: Who = 'staff'): Promise<{ b
   const disposition = resp.headers.get('Content-Disposition') ?? '';
   const match = /filename="?([^";]+)"?/.exec(disposition);
   return { blob: await resp.blob(), filename: match?.[1] ?? 'export.csv' };
+}
+
+/**
+ * 29 Nov (review): public, rider and driver pages call the API through this, never `api`. No token
+ * means the rider's session when there is one, else none: never the console's. `api.get(path)`
+ * with no token is the console's session, which is how the booking page once reached /api/staff
+ * in a browser that also held a staff sign-in (lib/session/noStaffProxyOnPublic.test.ts).
+ */
+const riderOrNone = (authToken?: string | null) =>
+  authToken === undefined ? (signedIn('rider') ? RIDER_SESSION : null) : authToken;
+
+export const publicApi = {
+  get: <T,>(path: string, authToken?: string | null) => call<T>('GET', path, undefined, riderOrNone(authToken)),
+  post: <T,>(path: string, body?: unknown, authToken?: string | null) => call<T>('POST', path, body, riderOrNone(authToken)),
+  patch: <T,>(path: string, body?: unknown, authToken?: string | null) => call<T>('PATCH', path, body, riderOrNone(authToken)),
+  put: <T,>(path: string, body?: unknown, authToken?: string | null) => call<T>('PUT', path, body, riderOrNone(authToken)),
+  delete: <T,>(path: string, authToken?: string | null) => call<T>('DELETE', path, undefined, riderOrNone(authToken)),
+  patchForm: <T,>(path: string, form: FormData, authToken?: string | null) => callForm<T>('PATCH', path, form, riderOrNone(authToken)),
+  postForm: <T,>(path: string, form: FormData, authToken?: string | null) => callForm<T>('POST', path, form, riderOrNone(authToken)),
+};
+
+/** The console's paths: the only pages that may use the staff session (lib/session/adminHost.ts). */
+export function onConsolePage(pathname: string): boolean {
+  return pathname === '/ops' || pathname.startsWith('/ops/');
 }
 
 export const api = {

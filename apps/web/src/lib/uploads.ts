@@ -26,7 +26,7 @@
 // behind it; this path hands Django the real bytes, which run through
 // `validate_document_file` and the size limits before anything is stored.
 
-import { ApiError, api } from './api';
+import { ApiError, publicApi } from './api';
 import { readRiderToken } from './publicAuth';
 
 /** What the server will accept, mirrored so the picker can filter. */
@@ -68,7 +68,7 @@ export async function uploadDriverDocument<T>(field: string, file: File): Promis
 
   const form = new FormData();
   form.append(field, file, file.name);
-  return api.patchForm<T>('/driver/driver/update/', form, readRiderToken());
+  return publicApi.patchForm<T>('/driver/driver/update/', form, readRiderToken());
 }
 
 /** The same, for a document that belongs to a vehicle rather than a person. */
@@ -82,7 +82,7 @@ export async function uploadVehicleDocument<T>(
 
   const form = new FormData();
   form.append(field, file, file.name);
-  return api.patchForm<T>(
+  return publicApi.patchForm<T>(
     `/driver/vehicles/${vehicleId}/`,
     form,
     readRiderToken(),

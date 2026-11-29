@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const post = vi.fn();
 vi.mock('@/lib/api', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/api')>();
-  return { ...original, api: { ...original.api, post: (...a: unknown[]) => post(...a) } };
+  return { ...original, publicApi: { ...original.publicApi, post: (...a: unknown[]) => post(...a) } };
 });
 
 import { endSearchSession, placeToPoint, searchPlaces } from './booking';

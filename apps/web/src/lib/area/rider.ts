@@ -1,7 +1,7 @@
 'use client';
 
 import { areaDelete, areaGet, areaPatch, areaPost, areaToken } from './api';
-import { RIDE_DRAFT_PREFIX, api } from '@/lib/api';
+import { RIDE_DRAFT_PREFIX } from '@/lib/api';
 import { normalisePhone, verifyPhoneForSignup } from '@/lib/publicAuth';
 import { rideBlurbKey, vehicleClassLabel } from '@/lib/vehicles';
 

@@ -14,7 +14,7 @@
 // endpoint, so it carries only facts the server already gave this page and
 // never a tracking link that does not exist.
 
-import { api } from './api';
+import { publicApi } from './api';
 import { serviceabilityAt, type LatLng } from './booking';
 import { readRiderToken } from './publicAuth';
 
@@ -43,7 +43,7 @@ export async function safetyNumbers(
   }
   if (!country) return none;
   try {
-    const data = await api.get<Record<string, unknown>>(
+    const data = await publicApi.get<Record<string, unknown>>(
       `/app-config/?country=${encodeURIComponent(country)}&app=rider`,
     );
     const c = (data?.country ?? {}) as Record<string, unknown>;
@@ -67,14 +67,14 @@ export async function raiseSos(tripId: number | string, at?: { lat: number; lng:
     body.lat = at.lat;
     body.lng = at.lng;
   }
-  const data = await api.post<{ sos_id?: number; id?: number }>('/sos/', body, readRiderToken());
+  const data = await publicApi.post<{ sos_id?: number; id?: number }>('/sos/', body, readRiderToken());
   const id = data?.sos_id ?? data?.id;
   return typeof id === 'number' ? id : Number(id) || null;
 }
 
 /** "Tap if this was a mistake": close the rider's own alert as a false alarm. */
 export async function reportSosMistake(sosId: number) {
-  await api.post(`/sos/${sosId}/mistake/`, {}, readRiderToken());
+  await publicApi.post(`/sos/${sosId}/mistake/`, {}, readRiderToken());
 }
 
 /** The message a rider shares, from facts the page already has. */
