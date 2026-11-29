@@ -54,6 +54,7 @@ const PAGES: PageSpec[] = [
   { page: 'withdrawals', label: 'Failed payouts', href: '/ops/finance/payouts?status=failed', words: ['failed'] },
   { page: 'finance', label: 'Money overview', href: '/ops/finance', words: ['finance', 'money'] },
   { page: 'finance', label: 'Refunds', href: '/ops/finance/refunds', words: ['refunds', 'refund'] },
+  { page: 'finance', label: 'Toll claims', href: '/ops/finance/toll-claims', words: ['toll', 'tolls', 'claims'] },
   { page: 'pricing', label: 'Pricing and fees', href: '/ops/pricing/fee-plans', words: ['pricing', 'fares', 'fees', 'fee plans', 'commission'] },
   { page: 'pricing', label: 'Booking fees', href: '/ops/pricing/booking-fees', words: ['booking fee', 'rider fee', 'platform fee'] },
   { page: 'pricing', label: 'Trip charges', href: '/ops/pricing/trip-charges', words: ['toll', 'airport fee', 'waiting charge', 'permit', 'orr'] },
