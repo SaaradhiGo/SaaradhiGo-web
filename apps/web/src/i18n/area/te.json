@@ -880,5 +880,9 @@
   "Includes {amount} in tolls and fees collected on behalf of others. It does not change after you book.": "ఇందులో ఇతరుల తరపున వసూలు చేసే {amount} టోల్‌లు మరియు రుసుములు ఉన్నాయి. బుక్ చేసిన తర్వాత ఇది మారదు.",
   "Waiting: the first {free} min are free, then {rate}/min. Waiting goes to your driver.": "వేచి ఉండటం: మొదటి {free} నిమి ఉచితం, తర్వాత {rate}/నిమి. ఈ మొత్తం మీ డ్రైవర్‌కు వెళ్తుంది.",
   "Includes {amount} tolls & fees": "{amount} టోల్‌లు, రుసుములు కలిపి",
-  "Price details": "ధర వివరాలు"
+  "Price details": "ధర వివరాలు",
+  "waiting": "వేచి ఉండటం",
+  "waiting ({n} min)": "వేచి ఉండటం ({n} నిమి)",
+  "waiting ({n} min past {free} free)": "వేచి ఉండటం ({free} ఉచిత నిమిషాల తర్వాత {n} నిమి)",
+  "includes {amount}": "{amount} కలిపి"
 }

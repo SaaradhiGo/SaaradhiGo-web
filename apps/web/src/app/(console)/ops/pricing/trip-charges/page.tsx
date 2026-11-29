@@ -277,7 +277,7 @@ function EditDrawer({ country, item, sampleAllowed, onClose, onSent }: { country
         {field('tc-kind', 'Kind', <select id="tc-kind" className="input" value={kind} disabled={!!item} onChange={(e) => setKind(e.target.value as Kind)}>
           {(Object.keys(KIND_WORDS) as Kind[]).map((k) => <option key={k} value={k}>{KIND_WORDS[k]}</option>)}</select>)}
         {field('tc-name', 'Name riders see', <input id="tc-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />,
-          kind === 'toll_plaza' || kind === 'tolled_road' ? 'Riders read "Toll (estimated): <name>".' : undefined)}
+          kind === 'toll_plaza' || kind === 'tolled_road' ? 'Riders read "Toll: <name>".' : undefined)}
         {field('tc-place', 'Place (who may edit it)', <select id="tc-place" className="input" value={scope} onChange={(e) => setScope(e.target.value)}>
           {country.places.map((p) => <option key={p.scope_code || 'country'} value={p.scope_code}>{p.name}</option>)}</select>)}
         {kind === 'waiting' ? field('tc-who', 'Who pays', <input id="tc-who" className="input" readOnly value="Rider pays · goes to the driver" />,
