@@ -29,6 +29,7 @@ const TABS = [
   { href: '/ops/finance/refunds', label: 'Refunds' },
   { href: '/ops/finance/settlements', label: 'Settlements' },
   { href: '/ops/finance/payouts', label: 'Payouts' },
+  { href: '/ops/finance/toll-claims', label: 'Toll claims' },
   { href: '/ops/finance/reconciliation', label: 'Reconciliation' },
   { href: '/ops/finance/payout-settings', label: 'Payout settings' },
 ] as const;
