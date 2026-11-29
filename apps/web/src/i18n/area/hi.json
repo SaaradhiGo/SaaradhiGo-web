@@ -880,5 +880,9 @@
   "Includes {amount} in tolls and fees collected on behalf of others. It does not change after you book.": "इसमें दूसरों की ओर से लिए गए {amount} के टोल और शुल्क शामिल हैं। बुक करने के बाद यह नहीं बदलता।",
   "Waiting: the first {free} min are free, then {rate}/min. Waiting goes to your driver.": "प्रतीक्षा: पहले {free} मिनट मुफ़्त, फिर {rate}/मिनट। प्रतीक्षा का पैसा आपके ड्राइवर को जाता है।",
   "Includes {amount} tolls & fees": "{amount} टोल और शुल्क शामिल",
-  "Price details": "कीमत का विवरण"
+  "Price details": "कीमत का विवरण",
+  "waiting": "प्रतीक्षा",
+  "waiting ({n} min)": "प्रतीक्षा ({n} मिनट)",
+  "waiting ({n} min past {free} free)": "प्रतीक्षा ({free} मुफ़्त मिनट के बाद {n} मिनट)",
+  "includes {amount}": "{amount} शामिल"
 }

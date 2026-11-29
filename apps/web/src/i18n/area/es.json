@@ -880,5 +880,9 @@
   "Includes {amount} in tolls and fees collected on behalf of others. It does not change after you book.": "Incluye {amount} en peajes y tarifas cobrados en nombre de terceros. No cambia después de reservar.",
   "Waiting: the first {free} min are free, then {rate}/min. Waiting goes to your driver.": "Espera: los primeros {free} min son gratis, luego {rate}/min. La espera es para tu conductor.",
   "Includes {amount} tolls & fees": "Incluye {amount} en peajes y tarifas",
-  "Price details": "Detalles del precio"
+  "Price details": "Detalles del precio",
+  "waiting": "espera",
+  "waiting ({n} min)": "espera ({n} min)",
+  "waiting ({n} min past {free} free)": "espera ({n} min después de {free} gratis)",
+  "includes {amount}": "incluye {amount}"
 }

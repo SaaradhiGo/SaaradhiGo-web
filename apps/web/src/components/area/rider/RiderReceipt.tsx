@@ -63,6 +63,8 @@ export function RiderReceipt({ id }: { id: string }) {
     ? `${(Number(km) * 0.621371).toFixed(1)} mi`
     : `${Number(km).toFixed(Number(km) < 10 ? 1 : 0)} km`;
   const inv = t.invoice ?? null;
+  // 29 Nov (review): the change says what it is. Waiting is the one rider-caused change today.
+  const wait = waitingChange(inv?.breakdown?.lines);
 
   async function pdf() {
     try {
@@ -107,7 +109,8 @@ export function RiderReceipt({ id }: { id: string }) {
             </div>
             <div className="arow" style={{ justifyContent: 'space-between', padding: '12px 0' }}>
               <span>{tr('Changes during the trip')}</span>
-              <span className="ab">{change === null ? '' : same ? tr('None') : oneLine(`${change > 0 ? '+' : '−'}${money(Math.abs(change), cur, locale)}`)}</span>
+              <span className="ab" data-testid="receipt-change">{change === null ? '' : same ? tr('None')
+                : oneLine(`${change > 0 ? '+' : '−'}${money(Math.abs(change), cur, locale)}${changeWhy(change, wait, tr, cur, locale)}`)}</span>
             </div>
             <div className="arow" style={{ justifyContent: 'space-between', padding: '12px 0' }}>
               <span className="ab">{tr('Ride total')}</span><span className="a20">{money(paid, cur, locale) ?? '—'}</span>
@@ -146,7 +149,7 @@ export function RiderReceipt({ id }: { id: string }) {
               );
             })()}
           </div>
-          <p className="a14 amut" style={{ marginTop: 8 }}>{tr('If the trip had changed, each change and its reason would be listed here.')}</p>
+          {(same || change === null) && <p className="a14 amut" style={{ marginTop: 8 }}>{tr('If the trip had changed, each change and its reason would be listed here.')}</p>}
           <div className="arow" style={{ gap: 8, marginTop: 20, flexWrap: 'wrap' }}>
             <button type="button" className="abtn abtn--ghost" onClick={pdf}><IDownload size={18} />{tr('Download PDF')}</button>
             <Link href="/contact" className="abtn abtn--ghost"><IHelp size={18} />{tr('Get help with this trip')}</Link>
@@ -245,4 +248,23 @@ function Invoice({ t }: { t: Trip }) {
       </div>
     </section>
   );
+}
+
+/** The receipt's waiting line ("Waiting (2 min after 3 free)", code `waiting`) as numbers, or null. */
+export function waitingChange(lines: { code?: string; label: string; amount: string }[] | null | undefined) {
+  const w = lines?.find((l) => l.code === 'waiting');
+  if (!w) return null;
+  const m = /\((\d+) min(?: after (\d+) free)?\)/.exec(w.label);
+  return { amount: Number(w.amount), minutes: m ? Number(m[1]) : null, free: m?.[2] != null ? Number(m[2]) : null };
+}
+
+/** " waiting (2 min past 3 free)", or " · includes ₹4 waiting (…)" when other changes add to it. */
+export function changeWhy(change: number, wait: ReturnType<typeof waitingChange>, tr: (s: string) => string,
+  cur: string | null | undefined, locale: string): string {
+  if (!wait || !(wait.amount > 0)) return '';
+  const what = wait.minutes == null ? tr('waiting')
+    : wait.free == null ? tr('waiting ({n} min)').replace('{n}', String(wait.minutes))
+      : tr('waiting ({n} min past {free} free)').replace('{n}', String(wait.minutes)).replace('{free}', String(wait.free));
+  if (Math.abs(change - wait.amount) < 0.005) return ` ${what}`;
+  return ` · ${tr('includes {amount}').replace('{amount}', money(wait.amount, cur, locale) ?? '')} ${what}`;
 }
