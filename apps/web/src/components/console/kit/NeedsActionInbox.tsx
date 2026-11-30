@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
+import { pollWhileVisible } from '@/lib/visiblePoll';
 import { type AdminAccess, withScope } from '@/lib/adminScope';
 import { type NeedsItem, type NeedsResponse, sosClock, waited } from '@/lib/workspace';
 import { SeverityChip } from '@/components/console/kit/StatusChip';
@@ -54,10 +55,9 @@ export function NeedsActionInbox({
   }, [limit]);
 
   useEffect(() => {
-    void load();
-    const poll = window.setInterval(load, 20_000);
+    const stopPoll = pollWhileVisible(() => void load(), 20_000);
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => { window.clearInterval(poll); window.clearInterval(tick); };
+    return () => { stopPoll(); window.clearInterval(tick); };
   }, [load]);
 
   const items = useMemo(() => data?.items ?? [], [data]);
