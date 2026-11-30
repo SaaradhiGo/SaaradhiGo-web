@@ -4,6 +4,14 @@ const { securityHeaders } = require('./security-headers');
 const nextConfig = {
   reactStrictMode: true,
 
+  // 29 Nov (Railway right-sizing): a standalone server (.next/standalone/server.js) holds only the
+  // files the app imports, so it starts with far less memory than `next start`. Railway runs
+  // `node --max-old-space-size=512 .next/standalone/server.js`; scripts/standalone-assets.mjs copies
+  // public/ and .next/static beside it after the build. The tracing root is this app, not a parent
+  // folder that happens to hold another lockfile.
+  output: 'standalone',
+  outputFileTracingRoot: __dirname,
+
   // CSP, HSTS, framing, referrer and sniffing rules on every route (AUDIT
   // 27.78, M4). What the CSP allows, and why, is in security-headers.js.
   async headers() {

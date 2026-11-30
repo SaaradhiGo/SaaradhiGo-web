@@ -23,6 +23,9 @@ export default defineConfig({
   esbuild: { jsx: 'automatic' },
   test: {
     environment: 'jsdom',
+    // Most component tests are console screens, and the staff session answers console pages only
+    // (lib/api.ts, 29 Nov). A test of a public page sets its own address.
+    environmentOptions: { jsdom: { url: 'http://localhost:3000/ops' } },
     include: ['src/**/*.test.{ts,tsx}'],
     clearMocks: true,
     unstubGlobals: true,

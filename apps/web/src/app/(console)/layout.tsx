@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CONSOLE_SESSION_ENDED, readOperator, readToken, signOutConsole,
 } from '@/lib/api';
+import { pollWhileVisible } from '@/lib/visiblePoll';
 import {
   AdminAccess, can, fetchAdminAccess, isLockedOut,
 } from '@/lib/adminScope';
@@ -115,11 +116,9 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
   }, [access]);
 
   useEffect(() => {
-    loadCounts();
     // An operator leaves this open all day; a queue that only updates on
-    // reload is a queue they stop trusting.
-    const tick = setInterval(loadCounts, 60000);
-    return () => clearInterval(tick);
+    // reload is a queue they stop trusting. Only while the tab is in view (30 Nov).
+    return pollWhileVisible(loadCounts, 60000);
   }, [loadCounts, pathname]);
 
   function signOut() {

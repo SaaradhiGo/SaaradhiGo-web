@@ -16,17 +16,25 @@ type Breakdown = {
   demand_label?: string | null; tax_label?: string | null; tax_amount?: string | null; tax_mode?: string | null;
 };
 
-export function FareWorkings({ quote }: { quote: FareQuote }) {
+/**
+ * 29 Nov (review): with a `title` ("Price details · Sedan") the breakdown is open on the choose
+ * screen, so the rider sees every toll, fee and the waiting terms before booking.
+ */
+export function FareWorkings({ quote, title }: { quote: FareQuote; title?: string }) {
   const tr = useTr();
   const { locale } = useLocale();
   const b = (quote.fare_breakdown ?? {}) as Breakdown;
   const cur = quote.currency;
   const metered = ['base_fare', 'distance_fare', 'time_fare'].reduce((s, k) => s + Number(b[k as keyof Breakdown] ?? 0), 0);
   const due = quote.cancellation_due;
+  // 27 Nov (trip charges): tolls and gate fees are inside the locked fare; waiting is the one thing added.
+  const onBehalf = (quote.fare_lines?.extras ?? []).filter((x) => x.on_behalf);
+  const onBehalfSum = onBehalf.reduce((s, x) => s + Number(x.amount), 0);
+  const wait = quote.waiting_terms;
   return (
     <>
-      <details className="a14">
-        <summary className="amut">{tr('How this fare is worked out')}</summary>
+      <details className="a14" open={title ? true : undefined} data-testid="price-details">
+        <summary className={title ? 'ab' : 'amut'}>{title ?? tr('How this fare is worked out')}</summary>
         {quote.fare_lines ? (
           <div className="a14" style={{ marginTop: 8 }}><FareLinesList lines={quote.fare_lines} compact /></div>
         ) : (
@@ -45,6 +53,19 @@ export function FareWorkings({ quote }: { quote: FareQuote }) {
         </dl>
         )}
       </details>
+      {onBehalf.length ? (
+        <p className="a14 m-0" data-testid="fare-on-behalf">
+          {tr('Includes {amount} in tolls and fees collected on behalf of others. It does not change after you book.')
+            .replace('{amount}', money(onBehalfSum, cur, locale) ?? '')}
+        </p>
+      ) : null}
+      {wait && wait.per_minute_minor > 0 ? (
+        <p className="a14 amut m-0" data-testid="fare-waiting">
+          {tr('Waiting: the first {free} min are free, then {rate}/min. Waiting goes to your driver.')
+            .replace('{free}', String(wait.free_minutes))
+            .replace('{rate}', money(wait.per_minute_minor / 100, cur, locale) ?? '')}
+        </p>
+      ) : null}
       {due ? (
         <p className="a14" role="note" style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--c-warn-bg)' }}>
           {tr('A cancellation fee of {amount} from an earlier trip is added to this ride.')

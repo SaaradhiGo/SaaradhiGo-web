@@ -11,7 +11,7 @@
 // So this reads `GET /pricing/countries/` and nothing here knows what a
 // country is until the server says.
 
-import { api } from './api';
+import { publicApi } from './api';
 
 export type Market = {
   code: string;
@@ -30,7 +30,7 @@ export type Markets = {
 };
 
 export async function fetchMarkets(): Promise<Markets> {
-  return api.get<Markets>('/pricing/countries/');
+  return publicApi.get<Markets>('/pricing/countries/');
 }
 
 /** A service area the platform actually operates in. */
@@ -48,7 +48,7 @@ export type Zone = {
 };
 
 export async function fetchZones(): Promise<Zone[]> {
-  const data = await api.get<{ zones?: Zone[] }>('/pricing/zones/');
+  const data = await publicApi.get<{ zones?: Zone[] }>('/pricing/zones/');
   return data?.zones ?? [];
 }
 

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { type AdminAccess, can, withScope } from '@/lib/adminScope';
 import { type NeedsItem, type NeedsResponse, sosClock } from '@/lib/workspace';
+import { pollWhileVisible } from '@/lib/visiblePoll';
 
 const POLL_MS = 15_000;
 
@@ -33,10 +34,9 @@ export function SosBar({ access }: { access: AdminAccess | null }) {
         })
         .catch(() => undefined);
     };
-    load();
-    const poll = window.setInterval(load, POLL_MS);
+    const stopPoll = pollWhileVisible(load, POLL_MS);
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => { alive = false; window.clearInterval(poll); window.clearInterval(tick); };
+    return () => { alive = false; stopPoll(); window.clearInterval(tick); };
   }, [answers]);
 
   if (!answers || items.length === 0) return null;

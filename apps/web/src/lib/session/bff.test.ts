@@ -4,7 +4,7 @@
  */
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COOKIES, adopt, proxy, safePath } from './bff';
+import { COOKIES, adopt, fromConsolePage, proxy, safePath } from './bff';
 
 const B64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '');
 const jwt = (inSeconds: number, tag = 'a') => `${B64({ alg: 'HS256' })}.${B64({ exp: Math.floor(Date.now() / 1000) + inSeconds, tag })}.sig`;
@@ -202,5 +202,40 @@ describe('the path comes from x-sg-path, never the re-encoded query (QA, 14 Nov)
     const r = new NextRequest(new URL('/api/rider?to=/auth/profile/', 'https://qa.example'), { headers: { 'x-sg-bff': '1' } });
     expect((await proxy(r, 'rider')).status).toBe(400);
     expect(seen).toHaveLength(0);
+  });
+});
+
+describe('the staff session (29 Nov review)', () => {
+  const staffReq = (referer: string | null) => {
+    const r = new NextRequest(new URL('/api/staff?to=/pricing/zones/', 'https://qa.example'), {
+      headers: { 'x-sg-bff': '1', 'x-sg-path': '/pricing/zones/', ...(referer ? { referer } : {}) },
+    });
+    r.cookies.set(COOKIES.staff.at, jwt(600));
+    return r;
+  };
+
+  it('refuses a call from a public or rider page, before the cookie is used', async () => {
+    const seen = backend(() => json(200, { data: {} }));
+    for (const page of ['https://qa.example/ride/choose?d=x', 'https://qa.example/', 'https://qa.example/rider/trips', 'https://qa.example/opsx']) {
+      const res = await proxy(staffReq(page), 'staff');
+      expect(res.status).toBe(403);
+      expect((await res.json()).error.code).toBe('STAFF_SESSION_OFF_CONSOLE');
+    }
+    expect(seen).toEqual([]);
+  });
+
+  it('answers the console', async () => {
+    const seen = backend(() => json(200, { data: {} }));
+    const res = await proxy(staffReq('https://qa.example/ops/pricing/trip-charges'), 'staff');
+    expect(res.status).toBe(200);
+    expect(seen[0].auth).toMatch(/^Bearer /);
+  });
+
+  it('reads the page from Referer', () => {
+    expect(fromConsolePage('https://admin.saaradhigo.com/ops')).toBe(true);
+    expect(fromConsolePage('https://www.saaradhigo.com/ops/login')).toBe(true);
+    expect(fromConsolePage('https://www.saaradhigo.com/ride')).toBe(false);
+    expect(fromConsolePage('not a url')).toBe(false);
+    expect(fromConsolePage(null)).toBe(true);
   });
 });

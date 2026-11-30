@@ -5,8 +5,9 @@
   "description": "SaaradhiGo internal operations console. Multi-page Next.js app served at console.saaradhigo.com (or local). Targets the same backend the mobile apps use.",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/standalone-assets.mjs",
     "start": "next start",
+    "start:standalone": "node --max-old-space-size=512 .next/standalone/server.js",
     "lint": "eslint . --ext .ts,.tsx --max-warnings 0",
     "type-check": "tsc --noEmit",
     "check-icons": "node scripts/check-icons.mjs",

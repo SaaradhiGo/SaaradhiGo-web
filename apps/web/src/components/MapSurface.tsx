@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { api } from '@/lib/api';
+import { publicApi } from '@/lib/api';
 import { decodePolyline, loadGoogleMaps, mapsConfigured } from '@/lib/googleMaps';
 import { DESTINATION_SQUARE, mapStyles, readMapPalette } from '@/lib/mapStyle';
 
@@ -179,7 +179,7 @@ export default function MapSurface({
     const centre = pickup ?? destination ?? cityCentre ?? null;
     if (!map.current) {
       // A billed map load: counted by the Maps meter (9 Nov). Never awaited, never fatal.
-      void api.post('/ride/maps/meter/', { sku: 'dynamic_maps', surface: 'rider_web' }, null).catch(() => null);
+      void publicApi.post('/ride/maps/meter/', { sku: 'dynamic_maps', surface: 'rider_web' }, null).catch(() => null);
       map.current = new g.maps.Map(host.current, {
         // Centre on a REAL point only. With nothing resolved yet there is
         // nothing truthful to centre on, so the placeholder is still showing.
