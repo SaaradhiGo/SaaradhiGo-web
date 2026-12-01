@@ -902,5 +902,10 @@
   "Waiting for review": "సమీక్ష కోసం వేచి ఉంది",
   "Waiting for a second approval": "రెండో ఆమోదం కోసం వేచి ఉంది",
   "Paid back": "తిరిగి చెల్లించబడింది",
-  "Not paid": "చెల్లించలేదు"
+  "Not paid": "చెల్లించలేదు",
+  "Cash you collected": "మీరు వసూలు చేసిన నగదు",
+  "Tolls paid back": "టోల్స్ తిరిగి చెల్లింపు",
+  "Today's balance": "ఈరోజు బ్యాలెన్స్",
+  "Balance from before": "ముందు నుంచి ఉన్న బ్యాలెన్స్",
+  "Payouts and fees": "చెల్లింపులు, ఫీజులు"
 }

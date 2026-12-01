@@ -84,7 +84,8 @@ describe('a brand-new driver sees zeros, not dots', () => {
     await settle();
     expect(container.textContent).not.toMatch(PLACEHOLDER);
     const lines = [...container.querySelectorAll('[data-stat]')].map((e) => e.textContent);
-    expect(lines).toHaveLength(5);
+    // 1 Dec review: India has no tips, so no Tips card (4, not 5).
+    expect(lines).toHaveLength(4);
     // 18 Nov: a zero fee reads "No platform fee" rather than an amount.
     // 19 Nov (owner): India's earnings read in whole rupees.
     lines.forEach((l, i) => expect(l).toMatch(i === 2 ? /^No platform fee$/ : /₹0(?!\.)/));
@@ -133,7 +134,7 @@ describe('a failing API shows the error, and Try again works', () => {
     await act(async () => { fireEvent.click(getAllByText('Try again')[0]); });
     await settle();
     expect(container.textContent).not.toContain("We couldn't load your earnings.");
-    expect(container.querySelectorAll('[data-stat]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-stat]')).toHaveLength(4);
   });
 
   it('a request that never answers is tried once more, then an error after twenty seconds, not endless loading', async () => {
@@ -161,5 +162,21 @@ describe('owner ruling, 16 Nov: drive before payout setup', () => {
     const banner = container.querySelector('[data-testid="payout-setup-banner"]');
     expect(banner?.textContent).toContain('Set up payouts to get paid');
     expect(banner?.getAttribute('href')).toContain('/driver/setup/payouts');
+  });
+});
+
+describe('1 Dec review: today as a sum', () => {
+  it('You earned + Tolls paid back − Cash you collected = Today’s balance, then before and waiting', async () => {
+    api.get.mockImplementation(async (p: string) => (p.startsWith('/driver/earnings/period/?period=today')
+      ? { ...ZERO('today'), trips: 2, net: '1530.00', earned: '1530.00', cash_collected: '1614.00', tips_enabled: false,
+          tolls_paid_back: '84.00', period_balance: '0.00', balance_before: '216.00', other_changes: '0.00', balance_now: '216.00' }
+      : p.startsWith('/driver/withdrawals/balance/') ? { available_balance: '216.00', currency: 'INR' } : newDriver(p)));
+    const { container } = page(<DriverDashboard />);
+    await settle();
+    const card = container.querySelector('[data-testid="today-sum"]');
+    expect(card).not.toBeNull();
+    const rows = [...card!.querySelectorAll('.pf-row')].map((r) => r.textContent);
+    expect(rows).toEqual(['You earned₹1,530', 'Tolls paid back+ ₹84', 'Cash you collected− ₹1,614',
+      "Today's balance₹0", 'Balance from before₹216', expect.stringMatching(/₹216$/)]);
   });
 });

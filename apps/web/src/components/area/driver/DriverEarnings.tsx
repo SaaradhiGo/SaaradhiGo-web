@@ -117,6 +117,8 @@ type Statement = {
   payouts: { at: string; amount: string }[]; fees?: { at: string; amount: string; note: string }[]; currency: string; month: string; start: string; end: string;
   driver: string; phone_masked: string; pan_masked: string | null; city: string; country: string; number: string; produced_on: string; fee_note?: string;
   company: { name: string; address: string; gstin: string };
+  /** 1 Dec review: false where the market has no tips; the statement then has no Tips lines. */
+  tips_enabled?: boolean;
 };
 
 /** A month's statement on screen: the summary, every trip and every payout. */
@@ -147,7 +149,7 @@ function StatementSheet({ month, onClose }: { month: string; onClose: () => void
         {s && (
           <>
             {([['Trip fares', s.summary.fares], ['Platform fee', s.summary.platform_fee], ['Tips', s.summary.tips], ['You earned', s.summary.earned], ['Paid to your bank', s.summary.paid_to_bank]] as const)
-              .map(([k, v]) => <div key={k} className="pf-row"><span className="amut">{tr(k)}</span><span className="ab">{m(v)}</span></div>)}
+              .filter(([k]) => k !== 'Tips' || s.tips_enabled !== false).map(([k, v]) => <div key={k} className="pf-row"><span className="amut">{tr(k)}</span><span className="ab">{m(v)}</span></div>)}
             <h3 className="ab">{tr('Trips ({n})').replace('{n}', String(s.trips.length))}</h3>
             <div style={{ maxHeight: 240, overflowY: 'auto' }}>
               {s.trips.map((t, i) => (
@@ -192,6 +194,8 @@ export function DriverEarnings() {
   const s = h?.summary;
   const cur = h?.currency ?? all.data?.currency;
   const fee = deduction(s?.platform_fee, cur, locale);
+  // 1 Dec review: no Tips lines where the market has no tips (India), unless one came in.
+  const tipsOn = s?.tips_enabled !== false || (all.data?.months ?? []).some((r) => Number(r.tips) > 0);
   const statementMonth = h ? h.start.slice(0, 7) : null;
 
   async function file(month: string, as: 'pdf' | 'csv') {
@@ -217,7 +221,7 @@ export function DriverEarnings() {
               <Stat label={tr('Trip fares')} value={m(s.fares)} sub={tr('Avg {a} per trip').replace('{a}', m(s.avg_fare))} />
               {/* 18 Nov: a week with no fee says so, rather than "$0.00" (Treasure Valley has no fee plan). */}
               <Stat label={tr('Platform fee')} value={Number(s.platform_fee ?? 0) === 0 ? tr('No platform fee') : fee.text} tone={fee.red && 'red'} sub={s.fee_note ? tr(s.fee_note) : tr('From your trip ledger')} />
-              <Stat label={tr('Tips')} value={addition(s.tips, cur, locale)} sub={s.tips_enabled ? tr(Number(s.tip_riders) === 1 ? 'From {n} rider' : 'From {n} riders').replace('{n}', String(s.tip_riders)) : tr('Tips are not on yet')} />
+              {tipsOn && <Stat label={tr('Tips')} value={addition(s.tips, cur, locale)} sub={tr(Number(s.tip_riders) === 1 ? 'From {n} rider' : 'From {n} riders').replace('{n}', String(s.tip_riders))} />}
               <Stat label={tr('Paid to your bank')} value={m(s.paid_to_bank)}
                 sub={tr(s.payouts === 1 ? '{n} payout' : '{n} payouts').replace('{n}', String(s.payouts)) + (Number(s.cash_collected) > 0 ? ` · ${tr('rest in cash')}` : '')} />
             </>
@@ -239,16 +243,16 @@ export function DriverEarnings() {
           </div>
           {/* 13 Nov: on phones, one card per month (below); money is never clipped. */}
           <div className={`er-scroll${all.data?.months.length ? ' a-wide' : ''}`}>
-            <div className="er-grid albl er-ghead"><span>{tr('Month')}</span><span>{tr('Trips')}</span><span>{tr('Fares')}</span><span>{tr('Platform fee')}</span><span>{tr('Tips')}</span><span>{tr('You earned')}</span><span>{tr('Statement')}</span></div>
+            <div className={`er-grid albl er-ghead${tipsOn ? '' : ' er-grid--notips'}`}><span>{tr('Month')}</span><span>{tr('Trips')}</span><span>{tr('Fares')}</span><span>{tr('Platform fee')}</span>{tipsOn && <span>{tr('Tips')}</span>}<span>{tr('You earned')}</span><span>{tr('Statement')}</span></div>
             {all.state === 'error' && <div style={{ padding: '0 20px' }}><LoadError what="earnings" retry={all.retry} /></div>}
             {!all.data && all.state !== 'error' && <div style={{ padding: '14px 20px' }}><Skel h={18} lines={2} gap={18} /></div>}
             {all.data?.months.map((row) => (
-              <div key={row.month} className="er-grid er-row" data-month={row.month}>
+              <div key={row.month} className={`er-grid er-row${tipsOn ? '' : ' er-grid--notips'}`} data-month={row.month}>
                 <span className="ab">{ymLabel(row.month, locale)}{row.so_far ? ` ${tr('(so far)')}` : ''}</span>
                 <span>{row.trips}</span>
                 <span>{m(row.fares)}</span>
                 {(() => { const f = deduction(row.platform_fee, cur, locale); return <span className={f.red ? 'ared' : undefined}>{f.text}</span>; })()}
-                <span>{addition(row.tips, cur, locale)}</span>
+                {tipsOn && <span>{addition(row.tips, cur, locale)}</span>}
                 <span className="ab agrn" data-earned={row.earned}>{m(row.earned)}</span>
                 <span className="arow er-files" style={{ gap: 12 }}>
                   <button type="button" className="su-link a14" onClick={() => setViewing(row.month)}>{tr('View')}</button>
@@ -270,7 +274,7 @@ export function DriverEarnings() {
                     </div>
                     <div className="arow a14"><span className="amut">{tr('Fares')}</span><span className="amoney">{m(row.fares)}</span></div>
                     <div className="arow a14"><span className="amut">{tr('Platform fee')}</span><span className={`amoney${f.red ? ' ared' : ''}`}>{f.text}</span></div>
-                    <div className="arow a14"><span className="amut">{tr('Tips')}</span><span className="amoney">{addition(row.tips, cur, locale)}</span></div>
+                    {tipsOn && <div className="arow a14"><span className="amut">{tr('Tips')}</span><span className="amoney">{addition(row.tips, cur, locale)}</span></div>}
                     <div className="arow"><span className="ab">{tr('You earned')}</span><span className="ab agrn amoney">{m(row.earned)}</span></div>
                     <div className="arow er-files" style={{ justifyContent: 'flex-start', gap: 16 }}>
                       <button type="button" className="su-link a14" onClick={() => setViewing(row.month)}>{tr('View')}</button>

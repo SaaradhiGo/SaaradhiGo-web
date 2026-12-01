@@ -40,6 +40,8 @@ export type Trip = {
   rider_payable?: string | null;
   estimated_distance_km?: string | number | null;
   actual_distance_km?: string | number | null;
+  /** 1 Dec review: the one distance every screen shows. */
+  distance_km?: string | number | null;
   payment_method?: string | null;
   payment_status?: string | null;
   status?: string | null;

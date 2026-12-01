@@ -902,5 +902,10 @@
   "Waiting for review": "Pendiente de revisión",
   "Waiting for a second approval": "Pendiente de una segunda aprobación",
   "Paid back": "Reembolsado",
-  "Not paid": "No pagado"
+  "Not paid": "No pagado",
+  "Cash you collected": "Efectivo que cobraste",
+  "Tolls paid back": "Peajes devueltos",
+  "Today's balance": "Saldo de hoy",
+  "Balance from before": "Saldo anterior",
+  "Payouts and fees": "Pagos y comisiones"
 }

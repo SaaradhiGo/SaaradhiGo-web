@@ -57,11 +57,12 @@ export function RiderReceipt({ id }: { id: string }) {
   const ride = className(v?.type ?? t.requested_vehicle_type);
   const when = t.completed_at ?? t.cancelled_at ?? t.requested_at;
   const paidHow = t.payment_method === 'cash' ? tr('Paid in cash') : t.payment_method ? tr('Paid online') : null;
-  const km = t.actual_distance_km ?? t.estimated_distance_km;
+  // 1 Dec review: the one figure every screen shows; older servers send only the raw two.
+  const km = 'distance_km' in t ? t.distance_km ?? null : t.actual_distance_km ?? t.estimated_distance_km;
   // 14 Nov (USA): a US trip's distance in miles, like its fares.
   const dist = km == null ? null : cur === 'USD'
     ? `${(Number(km) * 0.621371).toFixed(1)} mi`
-    : `${Number(km).toFixed(Number(km) < 10 ? 1 : 0)} km`;
+    : `${Number(km).toFixed(1)} km`;
   const inv = t.invoice ?? null;
   // 29 Nov (review): the change says what it is. Waiting is the one rider-caused change today.
   const wait = waitingChange(inv?.breakdown?.lines);
