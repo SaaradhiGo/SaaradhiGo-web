@@ -84,7 +84,8 @@ export function distanceInMarketUnit(km: string | number | null | undefined, cur
   const n = Number(km);
   if (!Number.isFinite(n)) return null;
   if (currency === 'USD') return { value: (n * 0.621371).toFixed(1), unit: 'mi' };
-  return { value: n.toFixed(n < 10 ? 1 : 0), unit: 'km' };
+  // 1 Dec review: one decimal at any length, as the apps and the receipt show it ("35.2 km").
+  return { value: n.toFixed(1), unit: 'km' };
 }
 
 /**
