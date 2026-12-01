@@ -260,9 +260,11 @@ for (const [want, answer, label] of [['dd/mm/yyyy', null, 'DRIVER'], ['mm/dd/yyy
   const { ctx, page } = await open(browser, 'driver', '/driver/earnings');
   const n = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-stat]')]
     .map((e) => [e.getAttribute('data-stat'), Number((e.textContent ?? '').replace(/[^\d.]/g, ''))])));
-  if (Object.keys(n).length !== 5) fail(`/driver/earnings: ${Object.keys(n).length} summary cards, want 5`);
+  // 1 Dec review: no Tips card where the market has no tips (India), so 4 there, 5 with tips.
+  const want = 'Tips' in n ? 5 : 4;
+  if (Object.keys(n).length !== want) fail(`/driver/earnings: ${Object.keys(n).length} summary cards, want ${want}`);
   // 23 Nov: India cards read whole rupees, each rounded on its own: within ₹2 of adding up.
-  else if (Math.abs(n['Trip fares'] - n['Platform fee'] + n['Tips'] - n['You earned']) > 2) fail(`/driver/earnings: cards do not add up ${JSON.stringify(n)}`);
+  else if (Math.abs(n['Trip fares'] - n['Platform fee'] + (n['Tips'] ?? 0) - n['You earned']) > 2) fail(`/driver/earnings: cards do not add up ${JSON.stringify(n)}`);
   if (!(await page.$('[data-testid="all-months"] [data-month]'))) fail('/driver/earnings: no month in All months');
   await ctx.close();
 }
