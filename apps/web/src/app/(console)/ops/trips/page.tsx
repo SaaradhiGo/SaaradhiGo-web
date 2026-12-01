@@ -84,7 +84,7 @@ type TripDetail = {
   rider: { user_id: number; phone_number: string | null; full_name: string | null; rating: string | null } | null;
   driver: { driver_id: number; phone_number: string | null; full_name: string | null } | null;
   vehicle: { type: string | null; vehicle_number: string | null } | null;
-  fare: { payment_method: string | null; payment_status: string | null; estimated_distance_km: string | null; actual_distance_km: string | null };
+  fare: { payment_method: string | null; payment_status: string | null; estimated_distance_km: string | null; actual_distance_km: string | null; distance_km?: string | null; distance_estimated?: boolean | null };
   currency?: string | null;
   city?: { code: string; name: string; timezone: string } | null;
   timeline_events?: Array<{ event: string; at: string | null; actor: { type: string; id: number | null } | null; detail?: string | null; created_by?: { label: string; role: string } | null }>;
@@ -565,7 +565,7 @@ function TripRecord({ row, showMoney, onClose, onChanged }: {
                   ['Vehicle', data.vehicle ? [data.vehicle.type, data.vehicle.vehicle_number].filter(Boolean).join(' · ') || '—' : '—'],
                   ['Pickup', <Revealable key="p" value={data.pickup.address ?? row.pickup_locality ?? '—'} label="exact pickup address" target={target} field="pickup_address" />],
                   ['Drop', <Revealable key="dr" value={data.destination.address ?? row.drop_locality ?? '—'} label="exact drop address" target={target} field="destination_address" />],
-                  ['Distance', data.fare.actual_distance_km ?? data.fare.estimated_distance_km ? `${data.fare.actual_distance_km ?? data.fare.estimated_distance_km} km${data.fare.actual_distance_km ? '' : ' (estimate)'}` : '—'],
+                  ['Distance', data.fare.distance_km ? `${Number(data.fare.distance_km).toFixed(1)} km${data.fare.distance_estimated ? ' (distance estimated)' : ''}` : '—'],
                   data.stale?.is_stale ? ['Stale', words(data.stale.reason)] : null,
                   row.stuck_reason ? ['Stuck', `${STUCK_WORDS[row.stuck_reason] ?? words(row.stuck_reason)}${row.stuck_minutes ? ` · ${row.stuck_minutes} min` : ''}`] : null,
                 ]} />

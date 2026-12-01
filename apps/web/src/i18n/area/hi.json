@@ -902,5 +902,10 @@
   "Waiting for review": "समीक्षा बाकी",
   "Waiting for a second approval": "दूसरी मंज़ूरी बाकी",
   "Paid back": "वापस भुगतान हुआ",
-  "Not paid": "भुगतान नहीं हुआ"
+  "Not paid": "भुगतान नहीं हुआ",
+  "Cash you collected": "आपने जो नकद लिया",
+  "Tolls paid back": "टोल वापसी",
+  "Today's balance": "आज का बैलेंस",
+  "Balance from before": "पहले का बैलेंस",
+  "Payouts and fees": "भुगतान और शुल्क"
 }

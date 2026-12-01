@@ -535,6 +535,8 @@ button.er-bar { cursor: pointer; }
   display: grid; grid-template-columns: minmax(max-content, 1.5fr) .6fr 1fr 1fr .7fr 1fr 1.2fr; gap: 12px; align-items: center;
   padding: 14px 20px; min-width: 760px;
 }
+/* 1 Dec review: no Tips column where the market has no tips. */
+.er-grid--notips { grid-template-columns: minmax(max-content, 1.5fr) .6fr 1fr 1fr 1fr 1.2fr; min-width: 680px; }
 .er-ghead { padding: 10px 20px; background: var(--c-page); }
 .er-row { border-top: 1px solid var(--c-muted); }
 .er-note { padding: 14px 20px; border-top: 1px solid var(--c-muted); }
