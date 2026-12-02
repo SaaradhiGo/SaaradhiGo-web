@@ -9,6 +9,7 @@ import { can, useAdminAccess } from '@/lib/adminScope';
 import { useDensity } from '@/lib/consolePrefs';
 import { stamp, timeZoneFor, zoneAbbreviation } from '@/lib/consoleTime';
 import { formatWhole } from '@/lib/trips';
+import { roundWhole, wholeRow, wholeTotals } from '@/lib/ledgerDisplay';
 import {
   LEDGER_KIND, LEDGER_PURPOSE, cityName, formatMinor as exactMinor, isDate, rangeProblem,
 } from '@/lib/finance';
@@ -70,6 +71,9 @@ type Ledger = {
 function money(minor: number | null | undefined, currency: string | null | undefined, signed = false): string {
   return (currency ?? '').toUpperCase() === 'INR' ? formatWhole(minor, currency, { signed }) : exactMinor(minor, currency, { signed });
 }
+
+/** India's whole-rupee view adds up as shown (ledgerDisplay.ts); other currencies show exact amounts. */
+const whole = (currency: string | null | undefined) => (currency ?? '').toUpperCase() === 'INR';
 
 function LedgerInner() {
   const params = useParams<{ id: string }>();
@@ -145,8 +149,8 @@ function LedgerInner() {
       ),
     },
     { key: 'status', label: 'Status', width: '7rem', hideBelow: 1100, render: (e) => e.status },
-    { key: 'amount', label: 'Amount', num: true, width: '9rem', render: (e) => money(e.amount_minor, e.currency, true) },
-    { key: 'running', label: 'Balance', num: true, width: '9rem', render: (e) => money(e.running_balance_minor, e.currency) },
+    { key: 'amount', label: 'Amount', num: true, width: '9rem', render: (e) => money(whole(e.currency) ? wholeRow(e.amount_minor, e.running_balance_minor).amount : e.amount_minor, e.currency, true) },
+    { key: 'running', label: 'Balance', num: true, width: '9rem', render: (e) => money(whole(e.currency) ? roundWhole(e.running_balance_minor) : e.running_balance_minor, e.currency) },
   ];
   const memoColumns: Column<Memo>[] = [
     { key: 'at', label: 'When', width: '9.5rem', num: true, render: (m) => stamp(m.at, tz) },
@@ -161,15 +165,17 @@ function LedgerInner() {
   const who = useRef({ name: '', code: '' });
   if (data) who.current = { name: data.driver.driver_name || refOf(data.driver), code: refOf(data.driver) };
 
+  const shownTotals = data && whole(cur) && data.opening_minor != null && data.debits_minor != null && data.closing_minor != null
+    ? wholeTotals({ opening: data.opening_minor, debits: data.debits_minor, closing: data.closing_minor }) : null;
   const tabs: RecordTab[] = [
     { key: 'statement', label: 'Statement', content: (
       <div className="grid gap-4">
       {data && data.has_wallet && cur && (
         <TileGrid>
-          <MetricTile label="Opening" value={money(data.opening_minor, cur)} />
-          <MetricTile label="Credits" tone="good" value={money(data.credits_minor, cur)} />
-          <MetricTile label="Debits" value={money(data.debits_minor, cur)} />
-          <MetricTile label="Closing" tone="money" value={money(data.closing_minor, cur)}
+          <MetricTile label="Opening" value={money(shownTotals?.opening ?? data.opening_minor, cur)} />
+          <MetricTile label="Credits" tone="good" value={money(shownTotals?.credits ?? data.credits_minor, cur)} />
+          <MetricTile label="Debits" value={money(shownTotals?.debits ?? data.debits_minor, cur)} />
+          <MetricTile label="Closing" tone="money" value={money(shownTotals?.closing ?? data.closing_minor, cur)}
             note={`Available balance now ${money(data.balance_minor, cur)}`} />
         </TileGrid>
       )}
