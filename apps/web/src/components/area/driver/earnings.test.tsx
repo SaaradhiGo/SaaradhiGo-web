@@ -28,9 +28,9 @@ const OCTOBER = {
   chart: { unit: 'day', bars: [{ key: '2026-10-01', earned: '1200.00', trips: 11 }, { key: '2026-10-02', earned: '0.00', trips: 0 }] },
 };
 
-// 2 Dec review: a daily-plan month with no tips, where trip fares equal "You earned".
+// 2 Dec review: a daily-plan month with no tips, where trip fares read the same as "You earned" (paise apart).
 const mode = { daily: false };
-const DAILY = { ...OCTOBER, summary: { ...OCTOBER.summary, tips: '0.00', earned: '33995.50', after_fees: '31020.50', tips_enabled: false } };
+const DAILY = { ...OCTOBER, summary: { ...OCTOBER.summary, fares: '33995.40', tips: '0.00', earned: '33995.20', after_fees: '31020.20', tips_enabled: false } };
 
 vi.mock('@/lib/area/api', () => ({
   areaToken: async () => 't',
@@ -39,7 +39,7 @@ vi.mock('@/lib/area/api', () => ({
     if (path.startsWith('/driver/earnings/history/')) return mode.daily ? DAILY : OCTOBER;
     if (path.startsWith('/driver/earnings/months/') && mode.daily) {
       return { currency: 'INR', joined: '2026-10', months: [
-        { month: '2026-10', so_far: false, trips: 298, fares: '33995.50', platform_fee: '2975.00', tips: '0.00', earned: '33995.50', after_fees: '31020.50' },
+        { month: '2026-10', so_far: false, trips: 298, fares: '33995.40', platform_fee: '2975.00', tips: '0.00', earned: '33995.20', after_fees: '31020.20' },
       ] };
     }
     if (path.startsWith('/driver/earnings/months/')) {
