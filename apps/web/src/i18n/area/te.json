@@ -920,5 +920,6 @@
   "Payouts are not on yet": "చెల్లింపులు ఇంకా ఆన్ కాలేదు",
   "Balance from before {amount}": "ముందటి బ్యాలెన్స్ {amount}",
   "today {amount}": "ఈరోజు {amount}",
-  "payouts and fees {amount}": "చెల్లింపులు మరియు రుసుములు {amount}"
+  "payouts and fees {amount}": "చెల్లింపులు మరియు రుసుములు {amount}",
+  "After platform fees": "ప్లాట్‌ఫామ్ రుసుముల తర్వాత"
 }

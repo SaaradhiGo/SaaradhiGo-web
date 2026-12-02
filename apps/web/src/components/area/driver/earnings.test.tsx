@@ -23,7 +23,7 @@ const OCTOBER = {
   period: 'month', start: '2026-10-01', end: '2026-10-31', timezone: 'Asia/Kolkata', currency: 'INR', today: '2026-11-10',
   joined: '2026-10-02', has_prev: false, has_next: true, prev: '2026-09-01', next: '2026-11-01',
   summary: { trips: 298, days_driven: 26, fares: '33995.50', avg_fare: '114.08', commission: '0.00', daily_fee: '2975.00',
-    platform_fee: '2975.00', tips: '820.00', tip_riders: 41, earned: '31840.50', paid_to_bank: '18612.00', payouts: 6,
+    platform_fee: '2975.00', tips: '820.00', tip_riders: 41, earned: '34815.50', after_fees: '31840.50', paid_to_bank: '18612.00', payouts: 6,
     cash_collected: '13228.50', unresolved_trips: 0, fee_note: 'Capped at ₹149 a day', tips_enabled: true },
   chart: { unit: 'day', bars: [{ key: '2026-10-01', earned: '1200.00', trips: 11 }, { key: '2026-10-02', earned: '0.00', trips: 0 }] },
 };
@@ -35,8 +35,8 @@ vi.mock('@/lib/area/api', () => ({
     if (path.startsWith('/driver/earnings/history/')) return OCTOBER;
     if (path.startsWith('/driver/earnings/months/')) {
       return { currency: 'INR', joined: '2026-10', months: [
-        { month: '2026-11', so_far: true, trips: 84, fares: '9412.00', platform_fee: '1043.00', tips: '210.00', earned: '8579.00' },
-        { month: '2026-10', so_far: false, trips: 298, fares: '33995.50', platform_fee: '2975.00', tips: '820.00', earned: '31840.50' },
+        { month: '2026-11', so_far: true, trips: 84, fares: '9412.00', platform_fee: '1043.00', tips: '210.00', earned: '9622.00', after_fees: '8579.00' },
+        { month: '2026-10', so_far: false, trips: 298, fares: '33995.50', platform_fee: '2975.00', tips: '820.00', earned: '34815.50', after_fees: '31840.50' },
       ] };
     }
     if (path.startsWith('/driver/driver/profile/')) return { status: 'off' };
@@ -59,14 +59,18 @@ describe('earnings', () => {
     const { container } = render(<LocaleProvider><DriverEarnings /></LocaleProvider>);
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     const stat = (label: string) => amount(container.querySelector(`[data-stat="${label}"]`)?.textContent ?? '');
-    expect(stat('You earned')).toBeCloseTo(stat('Trip fares') - stat('Platform fee') + stat('Tips'), 2);
-    expect(container.querySelector('[data-stat="You earned"]')?.textContent).toBe('₹31,841');
+    // 2 Dec review: "You earned" is before the daily platform fees; "After platform fees" takes them off.
+    expect(container.querySelector('[data-stat="You earned"]')?.textContent).toBe('₹34,816');
+    expect(container.textContent).toContain('After platform fees ₹31,841');
+    expect(stat('You earned') - stat('Platform fee')).toBeCloseTo(31841, 0);   // whole rupees on screen
     // 23 Nov: the shared presets; Earnings opens on the last 30 days.
     expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('30 days');
     const rows = [...container.querySelectorAll('[data-month]')].map((r) => r.getAttribute('data-month'));
     expect(rows).toEqual(['2026-11', '2026-10']);
     expect(container.querySelector('[data-month="2026-11"]')?.textContent).toContain('(so far)');
-    expect(container.querySelector('[data-month="2026-10"] [data-earned]')?.getAttribute('data-earned')).toBe('31840.50');
+    expect(container.querySelector('[data-month="2026-10"] [data-earned]')?.getAttribute('data-earned')).toBe('34815.50');
+    expect(container.querySelector('[data-month="2026-10"] [data-after-fees]')?.getAttribute('data-after-fees')).toBe('31840.50');
+    expect(container.textContent).not.toMatch(/[−-]\s?₹0(?!\d)/);
     expect(container.textContent).toContain('6 payouts · rest in cash');
   });
 });

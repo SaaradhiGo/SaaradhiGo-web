@@ -40,7 +40,7 @@ export function fareDigits(amount: string | number | null | undefined): string |
   if (amount === null || amount === undefined || amount === '') return null;
   const n = Number(amount);
   if (!Number.isFinite(n)) return null;
-  return Math.round(n).toLocaleString('en-IN');
+  return (Math.round(n) || 0).toLocaleString('en-IN');   // never "-0
 }
 
 /**
@@ -107,7 +107,7 @@ export function formatExact(
   });
   const symbol = currencySymbol(currency);
   const body = symbol.length === 1 ? `${symbol}${digits}` : `${symbol} ${digits}`.trim();
-  return oneLine(n < 0 ? `-${body}` : body);
+  return oneLine(n < 0 && /[1-9]/.test(digits) ? `-${body}` : body);   // never "-₹0"
 }
 
 /**
