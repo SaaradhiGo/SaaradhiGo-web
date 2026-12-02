@@ -58,14 +58,15 @@ export function fare(amount: string | number | null | undefined, currency: strin
 export function deduction(amount: string | number | null | undefined, currency: string | null | undefined, locale: string): { text: string; red: boolean } {
   // 19 Nov (owner): India's fees read in whole rupees ("− ₹10"); anything with paise keeps them.
   const text = fare(Math.abs(Number(amount ?? 0)) || 0, currency, locale) ?? '';
-  const red = Number(amount ?? 0) > 0;
+  // 2 Dec review: a fee that rounds to nothing (₹0.40 in whole rupees) is "₹0", never "− ₹0".
+  const red = Number(amount ?? 0) > 0 && text !== (fare(0, currency, locale) ?? '');
   return { text: red ? oneLine(`− ${text}`) : text, red };
 }
 
 /** An amount added (tips): "+ ₹20.00" only when above zero, else a plain "₹0.00". */
 export function addition(amount: string | number | null | undefined, currency: string | null | undefined, locale: string): string {
   const text = fare(amount ?? 0, currency, locale) ?? '';
-  return Number(amount ?? 0) > 0 ? oneLine(`+ ${text}`) : text;
+  return Number(amount ?? 0) > 0 && text !== (fare(0, currency, locale) ?? '') ? oneLine(`+ ${text}`) : text;
 }
 
 /** The calendar date (YYYY-MM-DD) of an instant in a time zone. */

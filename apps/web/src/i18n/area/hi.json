@@ -920,5 +920,6 @@
   "Payouts are not on yet": "भुगतान अभी चालू नहीं हैं",
   "Balance from before {amount}": "पहले का बैलेंस {amount}",
   "today {amount}": "आज {amount}",
-  "payouts and fees {amount}": "भुगतान और शुल्क {amount}"
+  "payouts and fees {amount}": "भुगतान और शुल्क {amount}",
+  "After platform fees": "प्लेटफ़ॉर्म शुल्क के बाद"
 }

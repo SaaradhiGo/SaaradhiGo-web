@@ -389,7 +389,7 @@ export function formatWhole(
     text = `${code} ${whole}`;
   }
   if (minor < 0 && whole !== 0) return `−${text}`;
-  return signed && minor > 0 ? `+${text}` : text;
+  return signed && minor > 0 && whole !== 0 ? `+${text}` : text;
 }
 
 export type RefundLimits = {
