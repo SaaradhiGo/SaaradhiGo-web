@@ -514,6 +514,8 @@
    ("₹1,1 / 08 / .9 / 4" on the driver ledger, "35 / .2" on a trip). Two a row on a phone. */
 @media (max-width: 640px) {
   .ops-tiles, .ops-tiles--lead { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Two tiles of about 170 px still broke "−₹819.63" at 28 px; on a phone the figures read at 20 px. */
+  .ops-tiles .ops-tile__value { font-size: 20px; }
 }
 .ops-tile {
   display: grid; gap: 4px; align-content: start;
