@@ -32,6 +32,14 @@ export function stepAction(s: PayoutSetup | null | undefined, tr: (e: string) =>
 }
 
 /**
+ * The balance card's label while payouts are off (2 Dec review): "Waiting for payout setup" only
+ * when the driver still has a step to take; otherwise "Waiting for payouts to start".
+ */
+export function waitingLabel(s: PayoutSetup | null | undefined, tr: (e: string) => string): string {
+  return tr(!s || s.action ? 'Waiting for payout setup' : 'Waiting for payouts to start');
+}
+
+/**
  * "Balance from before ₹216 + today ₹0 − payouts and fees ₹30 = ₹186": the same lines as the sum
  * card, so the waiting amount is explained whole. Null without the ledger lines.
  */

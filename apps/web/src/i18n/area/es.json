@@ -921,5 +921,6 @@
   "Balance from before {amount}": "Saldo anterior {amount}",
   "today {amount}": "hoy {amount}",
   "payouts and fees {amount}": "pagos y cargos {amount}",
-  "After platform fees": "Después de las tarifas de la plataforma"
+  "After platform fees": "Después de las tarifas de la plataforma",
+  "Waiting for payouts to start": "Esperando a que empiecen los pagos"
 }

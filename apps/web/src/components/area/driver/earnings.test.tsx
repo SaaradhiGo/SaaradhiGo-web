@@ -28,11 +28,20 @@ const OCTOBER = {
   chart: { unit: 'day', bars: [{ key: '2026-10-01', earned: '1200.00', trips: 11 }, { key: '2026-10-02', earned: '0.00', trips: 0 }] },
 };
 
+// 2 Dec review: a daily-plan month with no tips, where trip fares equal "You earned".
+const mode = { daily: false };
+const DAILY = { ...OCTOBER, summary: { ...OCTOBER.summary, tips: '0.00', earned: '33995.50', after_fees: '31020.50', tips_enabled: false } };
+
 vi.mock('@/lib/area/api', () => ({
   areaToken: async () => 't',
   areaPost: async () => ({}),
   areaGet: async (path: string) => {
-    if (path.startsWith('/driver/earnings/history/')) return OCTOBER;
+    if (path.startsWith('/driver/earnings/history/')) return mode.daily ? DAILY : OCTOBER;
+    if (path.startsWith('/driver/earnings/months/') && mode.daily) {
+      return { currency: 'INR', joined: '2026-10', months: [
+        { month: '2026-10', so_far: false, trips: 298, fares: '33995.50', platform_fee: '2975.00', tips: '0.00', earned: '33995.50', after_fees: '31020.50' },
+      ] };
+    }
     if (path.startsWith('/driver/earnings/months/')) {
       return { currency: 'INR', joined: '2026-10', months: [
         { month: '2026-11', so_far: true, trips: 84, fares: '9412.00', platform_fee: '1043.00', tips: '210.00', earned: '9622.00', after_fees: '8579.00' },
@@ -72,5 +81,19 @@ describe('earnings', () => {
     expect(container.querySelector('[data-month="2026-10"] [data-after-fees]')?.getAttribute('data-after-fees')).toBe('31840.50');
     expect(container.textContent).not.toMatch(/[−-]\s?₹0(?!\d)/);
     expect(container.textContent).toContain('6 payouts · rest in cash');
+  });
+
+  it('reads You earned, Platform fee, After platform fees, with no Trip fares where it repeats You earned', async () => {
+    mode.daily = true;
+    const { container } = render(<LocaleProvider><DriverEarnings /></LocaleProvider>);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    mode.daily = false;
+    expect(container.querySelector('[data-stat="Trip fares"]')).toBeNull();
+    const head = [...container.querySelectorAll('.er-ghead > span')].map((e) => e.textContent);
+    expect(head).toEqual(['Month', 'Trips', 'You earned', 'Platform fee', 'After platform fees', 'Statement']);
+    const card = container.querySelector('[data-card-month="2026-10"]')?.textContent ?? '';
+    expect(card).not.toContain('Fares');
+    expect(card.indexOf('You earned')).toBeLessThan(card.indexOf('Platform fee'));
+    expect(card.indexOf('Platform fee')).toBeLessThan(card.indexOf('After platform fees'));
   });
 });

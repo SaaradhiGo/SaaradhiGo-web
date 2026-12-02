@@ -84,11 +84,10 @@ describe('a brand-new driver sees zeros, not dots', () => {
     await settle();
     expect(container.textContent).not.toMatch(PLACEHOLDER);
     const lines = [...container.querySelectorAll('[data-stat]')].map((e) => e.textContent);
-    // 1 Dec review: India has no tips, so no Tips card (4, not 5).
-    expect(lines).toHaveLength(4);
+    expect(lines).toHaveLength(3);   // 2 Dec: no "Trip fares" tile when it equals "You earned"
     // 18 Nov: a zero fee reads "No platform fee" rather than an amount.
     // 19 Nov (owner): India's earnings read in whole rupees.
-    lines.forEach((l, i) => expect(l).toMatch(i === 2 ? /^No platform fee$/ : /₹0(?!\.)/));
+    lines.forEach((l, i) => expect(l).toMatch(i === 1 ? /^No platform fee$/ : /₹0(?!\.)/));
     expect(container.querySelector('.askel')).toBeNull();
   });
 
@@ -134,7 +133,7 @@ describe('a failing API shows the error, and Try again works', () => {
     await act(async () => { fireEvent.click(getAllByText('Try again')[0]); });
     await settle();
     expect(container.textContent).not.toContain("We couldn't load your earnings.");
-    expect(container.querySelectorAll('[data-stat]')).toHaveLength(4);
+    expect(container.querySelectorAll('[data-stat]')).toHaveLength(3);
   });
 
   it('a request that never answers is tried once more, then an error after twenty seconds, not endless loading', async () => {
@@ -203,6 +202,8 @@ describe('2 Dec review: one honest payout step and the whole sum', () => {
     expect(container.querySelector('[data-testid="payout-step"]')?.textContent)
       .toBe('UPI ••orpay added · payouts start once SaaradhiGo activates your payout account');
     expect(container.querySelector('[data-testid="setup-payouts"]')).toBeNull();
+    expect(container.textContent).toContain('Waiting for payouts to start');   // nothing for the driver to do
+    expect(container.textContent).not.toContain('Waiting for payout setup');
     expect(container.querySelector('[data-testid="waiting-sum"]')?.textContent)
       .toBe('Balance from before ₹216 + today ₹0 − payouts and fees ₹30 = ₹186');
     expect(container.textContent).not.toContain('collected ₹');
@@ -214,6 +215,7 @@ describe('2 Dec review: one honest payout step and the whole sum', () => {
     await settle();
     const banner = container.querySelector('[data-testid="payout-setup-banner"]');
     expect(banner?.tagName).toBe('DIV');
+    expect(container.querySelector('[data-testid="balance-label"]')?.textContent).toBe('Waiting for payouts to start');
     expect(banner?.textContent).toContain('payouts start once SaaradhiGo activates your payout account');
     expect(container.querySelector('[data-testid="waiting-sum"]')?.textContent).toContain('= ₹186');
     expect(container.textContent).not.toContain('Earned minus cash you collected');

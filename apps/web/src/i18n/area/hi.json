@@ -921,5 +921,6 @@
   "Balance from before {amount}": "पहले का बैलेंस {amount}",
   "today {amount}": "आज {amount}",
   "payouts and fees {amount}": "भुगतान और शुल्क {amount}",
-  "After platform fees": "प्लेटफ़ॉर्म शुल्क के बाद"
+  "After platform fees": "प्लेटफ़ॉर्म शुल्क के बाद",
+  "Waiting for payouts to start": "भुगतान शुरू होने की प्रतीक्षा"
 }

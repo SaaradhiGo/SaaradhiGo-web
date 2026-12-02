@@ -7,7 +7,7 @@ import { type PeriodTotals, balance as loadBalance, daily, nextExpiry, period, v
 import { fullDate, money, rangeLabel, setMarketZone } from '@/lib/area/format';
 import { type FileTile, type Requirements, STEP_INFO, fixAt, setupHref } from '@/lib/area/requirements';
 import { blockingLabels, readyToDrive } from '@/lib/area/setupChecks';
-import { stepAction, stepLine, waitingSum } from '@/lib/area/payoutSetup';
+import { stepAction, stepLine, waitingLabel, waitingSum } from '@/lib/area/payoutSetup';
 import { useLoad } from '@/lib/area/useLoad';
 import { IAlert, IDoc } from '../icons';
 import { LoadError, Skel } from '../states';
@@ -190,7 +190,7 @@ export function DriverDashboard() {
           </div>
           <div className="acard dr-stat">
             <div className="albl" data-testid="balance-label">
-              {req.data && req.data.payout_method?.ready === false ? tr('Waiting for payout setup') : tr('Ready to withdraw')}
+              {req.data && req.data.payout_method?.ready === false ? waitingLabel(req.data.payout_method.setup, tr) : tr('Ready to withdraw')}
             </div>
             {bal.state === 'error' ? <LoadError what="balance" retry={bal.retry} /> : b ? (
               <div className="a40">{money(b.available_balance ?? 0, b.currency ?? cur, locale)}</div>
@@ -200,7 +200,7 @@ export function DriverDashboard() {
             {waitingSum(t, tr, locale) && <div className="a14" data-testid="waiting-sum">{waitingSum(t, tr, locale)}</div>}
           </div>
         </div>
-        {t?.period_balance != null && <TodaySum t={t} payoutReady={req.data?.payout_method?.ready !== false} available={b?.available_balance ?? null} />}
+        {t?.period_balance != null && <TodaySum t={t} payoutReady={req.data?.payout_method?.ready !== false} waiting={waitingLabel(req.data?.payout_method?.setup, tr)} available={b?.available_balance ?? null} />}
         <div className="dr-grid2">
           {firstRide ? (
             <section className="acard" style={{ padding: 20 }} data-testid="first-ride">
@@ -230,7 +230,7 @@ export function DriverDashboard() {
 
 
 /** 1 Dec review: today's earnings as a sum the driver can check, as the app's earnings card shows it. */
-function TodaySum({ t, payoutReady, available }: { t: PeriodTotals; payoutReady: boolean; available: string | null }) {
+function TodaySum({ t, payoutReady, available, waiting }: { t: PeriodTotals; payoutReady: boolean; available: string | null; waiting: string }) {
   const tr = useTr();
   const { locale } = useLocale();
   const m = (v: string | null | undefined) => money(v ?? 0, t.currency, locale) ?? '';
@@ -243,7 +243,7 @@ function TodaySum({ t, payoutReady, available }: { t: PeriodTotals; payoutReady:
     [tr("Today's balance"), m(t.period_balance), true],
     [tr('Balance from before'), m(t.balance_before)],
     ...(other !== 0 ? [[tr('Payouts and fees'), signed(t.other_changes, other < 0 ? '−' : '+')] as [string, string]] : []),
-    [payoutReady ? tr('Ready to withdraw') : tr('Waiting for payout setup'), m(available ?? t.balance_now), true],
+    [payoutReady ? tr('Ready to withdraw') : waiting, m(available ?? t.balance_now), true],
   ];
   return (
     <section className="acard" style={{ padding: 20 }} data-testid="today-sum">
