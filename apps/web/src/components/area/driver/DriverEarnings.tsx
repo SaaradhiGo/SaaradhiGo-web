@@ -155,7 +155,7 @@ function StatementSheet({ month, onClose }: { month: string; onClose: () => void
         {s && (
           <>
             {([['Trip fares', s.summary.fares], ['Tips', s.summary.tips], ['You earned', s.summary.earned], ['Platform fee', s.summary.platform_fee], ['After platform fees', s.summary.after_fees], ['Paid to your bank', s.summary.paid_to_bank]] as const)
-              .filter(([k, v]) => (k !== 'Tips' || s.tips_enabled !== false) && (k !== 'Trip fares' || !same(m, v, s.summary.earned)) && (k !== 'After platform fees' || (v != null && !same(m, v, s.summary.earned)))).map(([k, v]) => <div key={k} className="pf-row"><span className="amut">{tr(k)}</span><span className="ab">{m(v)}</span></div>)}
+              .filter(([k, v]) => (k !== 'Tips' || s.tips_enabled !== false) && (k !== 'Trip fares' || !same(m, v, s.summary.earned)) && (k !== 'After platform fees' || (v != null && !same(m, v, s.summary.earned)))).map(([k, v]) => <div key={k} className="pf-row"><span className="amut">{tr(k)}</span><span className="ab">{k === 'Platform fee' ? deduction(v, s.currency, locale).text : m(v)}</span></div>)}
             <h3 className="ab">{tr('Trips ({n})').replace('{n}', String(s.trips.length))}</h3>
             <div style={{ maxHeight: 240, overflowY: 'auto' }}>
               {s.trips.map((t, i) => (
