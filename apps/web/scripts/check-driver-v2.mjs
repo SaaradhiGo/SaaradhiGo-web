@@ -368,6 +368,8 @@ if (!QA) {
   const instant = (method, url, body) => {
     const p = url.replace(/^.*\/api\/v1/, '').split('?')[0];
     if (p === '/driver/withdrawals/balance/') return { available_balance: '397.00', currency: 'INR', withdrawals_available: true, instant: { available: true, provider: 'RazorpayX', saaradhigo_fee: '0.00' } };
+    // 2 Dec review: Withdraw now shows only once payouts are set up.
+    if (p === '/driver/requirements/') { const r = fixture(method, url, body); return { ...r, payout_method: { ...(r?.payout_method ?? {}), ready: true } }; }
     if (p === '/driver/withdrawals/instant/quote/') return { amount: '397.00', provider_fee: '5.90', provider_fee_label: 'Provider fee (RazorpayX)', saaradhigo_fee: '0.00', you_receive: '391.10', currency: 'INR', destination: 'UPI ra••@okaxis', arrival: 'In about 30 minutes', valid: true };
     return fixture(method, url, body);
   };
