@@ -1,6 +1,6 @@
 'use client';
 
-import { stepAction, stepLine, waitingSum } from '@/lib/area/payoutSetup';
+import { stepAction, stepLine, waitingLabel, waitingSum } from '@/lib/area/payoutSetup';
 import { requirements, setupHref } from '@/lib/area/requirements';
 import { oneLine } from '@/lib/money';
 import { useEffect, useState } from 'react';
@@ -63,7 +63,7 @@ export function DriverPayouts() {
         <div className="dr-grid2 dr-grid2--pay">
           <section className="acard acard--ink dr-stat">
             <div className="albl">
-              {payoutReady === false ? tr('Waiting for payout setup') : tr('Ready to withdraw')}
+              {payoutReady === false ? waitingLabel(setup, tr) : tr('Ready to withdraw')}
             </div>
             {balance.state === 'error' ? <LoadError what="balance" retry={balance.retry} ink /> : bal ? (
               <div className="a40">{money(bal.available_balance ?? 0, bal.currency ?? today?.currency, locale)}</div>

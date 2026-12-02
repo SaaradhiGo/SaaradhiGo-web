@@ -921,5 +921,6 @@
   "Balance from before {amount}": "ముందటి బ్యాలెన్స్ {amount}",
   "today {amount}": "ఈరోజు {amount}",
   "payouts and fees {amount}": "చెల్లింపులు మరియు రుసుములు {amount}",
-  "After platform fees": "ప్లాట్‌ఫామ్ రుసుముల తర్వాత"
+  "After platform fees": "ప్లాట్‌ఫామ్ రుసుముల తర్వాత",
+  "Waiting for payouts to start": "చెల్లింపులు ప్రారంభం కావడానికి వేచి ఉంది"
 }

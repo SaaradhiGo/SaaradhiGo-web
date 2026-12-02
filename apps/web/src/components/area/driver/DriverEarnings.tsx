@@ -22,6 +22,9 @@ const whole = (v: number, currency: string | null | undefined, locale: string) =
   catch { return String(Math.round(v)); }
 };
 
+/** Two money strings name the same amount ("4132.00" and "4132"). */
+const same = (a: string | number | null | undefined, b: string | number | null | undefined) => a != null && b != null && Number(a) === Number(b);
+
 function chartTitle(h: History, label: string, tr: (s: string) => string): string {
   if (h.chart.unit === 'hour') return tr('Hour by hour, {p}').replace('{p}', label);
   if (h.chart.unit === 'month') return tr('Month by month, {p}').replace('{p}', label);
@@ -78,7 +81,7 @@ function Chart({ h, locale, label }: { h: History; locale: string; label: string
                   <span>{tr('You earned')} <span className="ab">{m(b.earned)}</span></span>
                   {b.after_fees !== undefined && b.after_fees !== b.earned && <span>{tr('After platform fees')} <span className="ab">{m(b.after_fees)}</span></span>}
                   <span>{tr(Number(b.trips) === 1 ? '{n} trip' : '{n} trips').replace('{n}', String(b.trips))}</span>
-                  {b.fares !== undefined && <span>{tr('Trip fares')} {m(b.fares)}</span>}
+                  {b.fares !== undefined && Number(b.fares) !== Number(b.earned) && <span>{tr('Trip fares')} {m(b.fares)}</span>}
                   {b.platform_fee !== undefined && <span>{tr('Platform fee')} {deduction(b.platform_fee, h.currency, locale).text}</span>}
                 </span>
               )}
@@ -149,8 +152,8 @@ function StatementSheet({ month, onClose }: { month: string; onClose: () => void
         {!s && st.state !== 'error' && <Skel h={18} lines={5} gap={12} />}
         {s && (
           <>
-            {([['Trip fares', s.summary.fares], ['Platform fee', s.summary.platform_fee], ['Tips', s.summary.tips], ['You earned', s.summary.earned], ['After platform fees', s.summary.after_fees], ['Paid to your bank', s.summary.paid_to_bank]] as const)
-              .filter(([k, v]) => (k !== 'Tips' || s.tips_enabled !== false) && (k !== 'After platform fees' || (v != null && v !== s.summary.earned))).map(([k, v]) => <div key={k} className="pf-row"><span className="amut">{tr(k)}</span><span className="ab">{m(v)}</span></div>)}
+            {([['Trip fares', s.summary.fares], ['Tips', s.summary.tips], ['You earned', s.summary.earned], ['Platform fee', s.summary.platform_fee], ['After platform fees', s.summary.after_fees], ['Paid to your bank', s.summary.paid_to_bank]] as const)
+              .filter(([k, v]) => (k !== 'Tips' || s.tips_enabled !== false) && (k !== 'Trip fares' || !same(v, s.summary.earned)) && (k !== 'After platform fees' || (v != null && !same(v, s.summary.earned)))).map(([k, v]) => <div key={k} className="pf-row"><span className="amut">{tr(k)}</span><span className="ab">{m(v)}</span></div>)}
             <h3 className="ab">{tr('Trips ({n})').replace('{n}', String(s.trips.length))}</h3>
             <div style={{ maxHeight: 240, overflowY: 'auto' }}>
               {s.trips.map((t, i) => (
@@ -198,6 +201,10 @@ export function DriverEarnings() {
   // 1 Dec review: no Tips lines where the market has no tips (India), unless one came in.
   const tipsOn = s?.tips_enabled !== false || (all.data?.months ?? []).some((r) => Number(r.tips) > 0);
   const statementMonth = h ? h.start.slice(0, 7) : null;
+  // 2 Dec review: the Fares column only when some month's fares differ from "You earned".
+  const faresOn = (all.data?.months ?? []).some((r) => !same(r.fares, r.earned));
+  const grid = { gridTemplateColumns: ['minmax(max-content, 1.5fr) .6fr', faresOn && '1fr', tipsOn && '.7fr', '1fr 1fr 1fr 1.2fr'].filter(Boolean).join(' '),
+    minWidth: 620 + (faresOn ? 120 : 0) + (tipsOn ? 80 : 0) } as React.CSSProperties;
 
   async function file(month: string, as: 'pdf' | 'csv') {
     setFileErr(null);
@@ -221,7 +228,8 @@ export function DriverEarnings() {
                   with them taken off is "After platform fees". */}
               <Stat ink label={tr('You earned')} value={m(s.earned)}
                 sub={`${s.after_fees != null && s.after_fees !== s.earned ? `${tr('After platform fees')} ${m(s.after_fees)} · ` : ''}${tr(Number(s.trips) === 1 ? '{n} trip' : '{n} trips').replace('{n}', String(s.trips))} · ${tr(s.days_driven === 1 ? '{n} day driven' : '{n} days driven').replace('{n}', String(s.days_driven))}`} />
-              <Stat label={tr('Trip fares')} value={m(s.fares)} sub={tr('Avg {a} per trip').replace('{a}', m(s.avg_fare))} />
+              {/* 2 Dec review: no "Trip fares" tile when it only repeats "You earned" (daily plans). */}
+              {!same(s.fares, s.earned) && <Stat label={tr('Trip fares')} value={m(s.fares)} sub={tr('Avg {a} per trip').replace('{a}', m(s.avg_fare))} />}
               {/* 18 Nov: a week with no fee says so, rather than "$0.00" (Treasure Valley has no fee plan). */}
               <Stat label={tr('Platform fee')} value={Number(s.platform_fee ?? 0) === 0 ? tr('No platform fee') : fee.text} tone={fee.red && 'red'} sub={s.fee_note ? tr(s.fee_note) : tr('From your trip ledger')} />
               {tipsOn && <Stat label={tr('Tips')} value={addition(s.tips, cur, locale)} sub={tr(Number(s.tip_riders) === 1 ? 'From {n} rider' : 'From {n} riders').replace('{n}', String(s.tip_riders))} />}
@@ -246,17 +254,17 @@ export function DriverEarnings() {
           </div>
           {/* 13 Nov: on phones, one card per month (below); money is never clipped. */}
           <div className={`er-scroll${all.data?.months.length ? ' a-wide' : ''}`}>
-            <div className={`er-grid albl er-ghead${tipsOn ? '' : ' er-grid--notips'}`}><span>{tr('Month')}</span><span>{tr('Trips')}</span><span>{tr('Fares')}</span><span>{tr('Platform fee')}</span>{tipsOn && <span>{tr('Tips')}</span>}<span>{tr('You earned')}</span><span>{tr('After platform fees')}</span><span>{tr('Statement')}</span></div>
+            <div className="er-grid albl er-ghead" style={grid}><span>{tr('Month')}</span><span>{tr('Trips')}</span>{faresOn && <span>{tr('Fares')}</span>}{tipsOn && <span>{tr('Tips')}</span>}<span>{tr('You earned')}</span><span>{tr('Platform fee')}</span><span>{tr('After platform fees')}</span><span>{tr('Statement')}</span></div>
             {all.state === 'error' && <div style={{ padding: '0 20px' }}><LoadError what="earnings" retry={all.retry} /></div>}
             {!all.data && all.state !== 'error' && <div style={{ padding: '14px 20px' }}><Skel h={18} lines={2} gap={18} /></div>}
             {all.data?.months.map((row) => (
-              <div key={row.month} className={`er-grid er-row${tipsOn ? '' : ' er-grid--notips'}`} data-month={row.month}>
+              <div key={row.month} className="er-grid er-row" style={grid} data-month={row.month}>
                 <span className="ab">{ymLabel(row.month, locale)}{row.so_far ? ` ${tr('(so far)')}` : ''}</span>
                 <span>{row.trips}</span>
-                <span>{m(row.fares)}</span>
-                {(() => { const f = deduction(row.platform_fee, cur, locale); return <span className={f.red ? 'ared' : undefined}>{f.text}</span>; })()}
+                {faresOn && <span>{m(row.fares)}</span>}
                 {tipsOn && <span>{addition(row.tips, cur, locale)}</span>}
                 <span className="ab agrn" data-earned={row.earned}>{m(row.earned)}</span>
+                {(() => { const f = deduction(row.platform_fee, cur, locale); return <span className={f.red ? 'ared' : undefined}>{f.text}</span>; })()}
                 <span className="ab" data-after-fees={row.after_fees ?? row.earned}>{m(row.after_fees ?? row.earned)}</span>
                 <span className="arow er-files" style={{ gap: 12 }}>
                   <button type="button" className="su-link a14" onClick={() => setViewing(row.month)}>{tr('View')}</button>
@@ -276,10 +284,10 @@ export function DriverEarnings() {
                       <span className="ab">{ymLabel(row.month, locale)}{row.so_far ? ` ${tr('(so far)')}` : ''}</span>
                       <span className="a14 amut">{tr(Number(row.trips) === 1 ? '{n} trip' : '{n} trips').replace('{n}', String(row.trips))}</span>
                     </div>
-                    <div className="arow a14"><span className="amut">{tr('Fares')}</span><span className="amoney">{m(row.fares)}</span></div>
-                    <div className="arow a14"><span className="amut">{tr('Platform fee')}</span><span className={`amoney${f.red ? ' ared' : ''}`}>{f.text}</span></div>
+                    {!same(row.fares, row.earned) && <div className="arow a14"><span className="amut">{tr('Fares')}</span><span className="amoney">{m(row.fares)}</span></div>}
                     {tipsOn && <div className="arow a14"><span className="amut">{tr('Tips')}</span><span className="amoney">{addition(row.tips, cur, locale)}</span></div>}
                     <div className="arow"><span className="ab">{tr('You earned')}</span><span className="ab agrn amoney">{m(row.earned)}</span></div>
+                    <div className="arow a14"><span className="amut">{tr('Platform fee')}</span><span className={`amoney${f.red ? ' ared' : ''}`}>{f.text}</span></div>
                     <div className="arow a14"><span className="amut">{tr('After platform fees')}</span><span className="amoney">{m(row.after_fees ?? row.earned)}</span></div>
                     <div className="arow er-files" style={{ justifyContent: 'flex-start', gap: 16 }}>
                       <button type="button" className="su-link a14" onClick={() => setViewing(row.month)}>{tr('View')}</button>
