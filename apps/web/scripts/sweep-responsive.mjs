@@ -147,7 +147,12 @@ function check({ touch }) {
     const fs = parseFloat(getComputedStyle(el).fontSize) || 16;
     // 2 Dec review: "Approved" one letter a line (31px) and "₹1,1/08/.9/4" (40px at 32px type) slipped
     // through 2 characters by 5 lines; anything under 3 characters wide and over 2.6 lines tall is squeezed.
-    if (n.textContent.trim().length >= 4 && r.width > 0 && r.width < fs * 3 && r.height > fs * 2.6 * 1.2) out.push(`squeezed text: ${name(el)} is ${Math.round(r.width)}px wide and ${Math.round(r.height)}px tall`);
+    // Lines are counted from the text's own line boxes, so a box stretched by its row is not mistaken for wrapping.
+    if (n.textContent.trim().length >= 4 && r.width > 0 && r.width < fs * 3) {
+      const range = document.createRange(); range.selectNodeContents(n);
+      const lines = new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size;
+      if (lines >= 3) out.push(`squeezed text: ${name(el)} is ${Math.round(r.width)}px wide over ${lines} lines`);
+    }
     // Text running past the edge of a box that clips (a map panel, a card).
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       const o = getComputedStyle(p);
