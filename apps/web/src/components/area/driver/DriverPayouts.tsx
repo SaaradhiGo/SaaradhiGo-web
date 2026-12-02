@@ -1,6 +1,6 @@
 'use client';
 
-import { requirements } from '@/lib/area/requirements';
+import { requirements, setupHref } from '@/lib/area/requirements';
 import { oneLine } from '@/lib/money';
 import { useEffect, useState } from 'react';
 import { useLocale } from '@/i18n/LocaleProvider';
@@ -72,8 +72,17 @@ export function DriverPayouts() {
                   .replace('{cash}', money(today.cash_collected, today.currency, locale) ?? '—')}
               </div>
             )}
-            {bal ? <NextPayout bal={bal} /> : null}
-            {bal ? <WithdrawNow bal={bal} onDone={() => { balance.retry(); s.hist.retry(); payouts.retry(); }} /> : null}
+            {/* 2 Dec review: before payout setup, one button; no next payout date or Withdraw now. */}
+            {payoutReady === false ? (
+              <a href={setupHref('payouts')} className="abtn abtn--pri" style={{ marginTop: 12 }} data-testid="setup-payouts">
+                {tr('Set up payouts')}
+              </a>
+            ) : payoutReady && bal ? (
+              <>
+                <NextPayout bal={bal} />
+                <WithdrawNow bal={bal} onDone={() => { balance.retry(); s.hist.retry(); payouts.retry(); }} />
+              </>
+            ) : null}
           </section>
           <section className="acard" style={{ padding: 20 }}>
             <div className="arow" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>

@@ -163,6 +163,29 @@ describe('owner ruling, 16 Nov: drive before payout setup', () => {
     expect(banner?.textContent).toContain('Set up payouts to get paid');
     expect(banner?.getAttribute('href')).toContain('/driver/setup/payouts');
   });
+
+  it('2 Dec review: payouts before setup show one Set up payouts button, no next payout or Withdraw now', async () => {
+    const bal = { available_balance: '186.00', currency: 'INR', instant: { available: true },
+      next_payout: { at: '2026-12-08T04:30:00Z', estimated_amount: '186.00', currency: 'INR' } };
+    const answer = (ready: boolean) => async (p: string) => (p.startsWith('/driver/requirements/')
+      ? { payout_method: { kind: 'bank', held_until: null, ready } }
+      : p.startsWith('/driver/withdrawals/balance/') ? bal : newDriver(p));
+    api.get.mockImplementation(answer(false));
+    const { container } = page(<DriverPayouts />);
+    await settle();
+    const button = container.querySelector('[data-testid="setup-payouts"]');
+    expect(button?.textContent).toBe('Set up payouts');
+    expect(button?.getAttribute('href')).toContain('/driver/setup/payouts');
+    expect(container.textContent).not.toContain('Next payout');
+    expect(container.textContent).not.toContain('Withdraw now');
+    cleanup();
+
+    api.get.mockImplementation(answer(true));
+    const ready = page(<DriverPayouts />);
+    await settle();
+    expect(ready.container.querySelector('[data-testid="setup-payouts"]')).toBeNull();
+    expect(ready.container.textContent).toContain('Next payout');
+  });
 });
 
 describe('1 Dec review: today as a sum', () => {
