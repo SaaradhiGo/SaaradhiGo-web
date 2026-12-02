@@ -99,7 +99,8 @@ describe('expiry', () => {
   });
 
   it('formats today on the local clock', () => {
-    expect(localToday(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
+    // 2 Dec review: the market's day, not the browser's. No scope selected: UTC.
+    expect(localToday(new Date(Date.UTC(2026, 0, 5, 23, 30)))).toBe('2026-01-05');
   });
 });
 

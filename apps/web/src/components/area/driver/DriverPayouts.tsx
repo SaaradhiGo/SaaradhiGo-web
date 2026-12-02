@@ -1,5 +1,6 @@
 'use client';
 
+import { stepAction, stepLine, waitingSum } from '@/lib/area/payoutSetup';
 import { requirements, setupHref } from '@/lib/area/requirements';
 import { oneLine } from '@/lib/money';
 import { useEffect, useState } from 'react';
@@ -36,6 +37,7 @@ export function DriverPayouts() {
   const balance = useLoad(loadBalance);
   const reqs = useLoad(requirements);
   const payoutReady = reqs.data ? reqs.data.payout_method?.ready ?? false : null;
+  const setup = reqs.data?.payout_method?.setup ?? null;
   const todayLoad = useLoad(() => loadPeriod('today'));
   const s = usePeriod('month');
   const h = s.hist.data;
@@ -52,6 +54,7 @@ export function DriverPayouts() {
   const tz = today?.timezone ?? null;
   // Idaho bans cash (49-3712): no cash wording where the market says so.
   const cashOk = today?.cash_allowed !== false;
+  const sum = waitingSum(today, tr, locale);
 
   return (
     <>
@@ -65,15 +68,20 @@ export function DriverPayouts() {
             {balance.state === 'error' ? <LoadError what="balance" retry={balance.retry} ink /> : bal ? (
               <div className="a40">{money(bal.available_balance ?? 0, bal.currency ?? today?.currency, locale)}</div>
             ) : <Skel h={40} w={140} />}
-            {today && (
-              <div className="a14">
-                {(cashOk ? tr('You earned {earned} today and collected {cash} in cash.') : tr('You earned {earned} today.'))
-                  .replace('{earned}', money(today.net, today.currency, locale) ?? '—')
-                  .replace('{cash}', money(today.cash_collected, today.currency, locale) ?? '—')}
-              </div>
-            )}
+            {/* 2 Dec review: the waiting amount explained whole, the same lines as the sum card. */}
+            {sum && <div className="a14" data-testid="waiting-sum">{sum}</div>}
             {/* 2 Dec review: before payout setup, one button; no next payout date or Withdraw now. */}
-            {payoutReady === false ? (
+            {/* 2 Dec review: only the step still missing, and a button only when the driver can act. */}
+            {setup && setup.step !== 'ready' ? (
+              <>
+                <div className="a14" style={{ marginTop: 10 }} data-testid="payout-step" data-step={setup.step}>{stepLine(setup, tr)}</div>
+                {stepAction(setup, tr) && (
+                  <a href={setupHref('payouts')} className="abtn abtn--pri" style={{ marginTop: 12 }} data-testid="setup-payouts">
+                    {stepAction(setup, tr)}
+                  </a>
+                )}
+              </>
+            ) : payoutReady === false && !setup ? (
               <a href={setupHref('payouts')} className="abtn abtn--pri" style={{ marginTop: 12 }} data-testid="setup-payouts">
                 {tr('Set up payouts')}
               </a>

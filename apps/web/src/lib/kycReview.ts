@@ -5,6 +5,7 @@
  * the audit log.
  */
 import type { ChipTone } from '@/components/console/kit/StatusChip';
+import { consoleToday } from './consoleToday';
 
 export type ReviewDoc = {
   key: string; label: string; description?: string; owner: 'driver' | 'vehicle';
@@ -174,10 +175,9 @@ export function expiryFor(
   return v ? (v[field] as string | null) : null;
 }
 
-/** Today as YYYY-MM-DD on the operator's clock. */
+/** Today as YYYY-MM-DD in the scope's market zone, never the operator's browser (consoleToday). */
 export function localToday(now: Date = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+  return consoleToday(now);
 }
 
 export type ExpiryCheck =

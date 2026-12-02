@@ -41,12 +41,16 @@ export type Identity = {
   license_number: string; license_state: string; license_expiry: string | null; aadhaar_masked: string | null;
   pan_masked: string | null; police_verification_status: string; background_check_status: string;
 };
+import type { PayoutSetup } from './payoutSetup';
+
 export type PayoutMethod = {
   /** 16 Nov: payouts can go out (Stripe- or RazorpayX-confirmed); false: earnings wait in the wallet. */
   ready?: boolean;
   kind: 'bank' | 'upi' | 'stripe' | null; held_until: string | null; stripe_status?: 'not_started' | 'in_progress' | 'ready';
   bank?: { holder_name: string; account_masked: string; ifsc: string; bank_name: string; branch: string; verification_status: string } | null;
   upi_masked?: string | null;
+  /** 2 Dec review: the one payout step still missing (payoutSetup.ts). */
+  setup?: PayoutSetup;
 };
 export type Requirements = {
   config: { country: string; state: string; items: Record<string, { need: Need; blocks_online: boolean }>;
