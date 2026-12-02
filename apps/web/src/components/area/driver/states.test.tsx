@@ -106,7 +106,7 @@ describe('a brand-new driver sees zeros, not dots', () => {
     expect(container.textContent).toContain('₹0');
     expect(container.textContent).toContain('No payouts yet');
     expect(container.textContent).not.toMatch(PLACEHOLDER);
-    expect(container.textContent).toContain('in cash');
+    expect(container.textContent).toContain('more cash than you earned');   // the cash note, where cash is taken
   });
 
   it('payouts in Idaho (cash banned, 49-3712): no cash wording', async () => {
@@ -114,7 +114,7 @@ describe('a brand-new driver sees zeros, not dots', () => {
       ? { ...ZERO('today'), timezone: 'America/Boise', currency: 'USD', cash_allowed: false } : newDriver(p)));
     const { container } = page(<DriverPayouts />);
     await settle();
-    expect(container.textContent).toContain('You earned');
+    expect(container.textContent).toContain('No payouts yet');
     expect(container.textContent).not.toContain('cash');
   });
 });
@@ -185,6 +185,38 @@ describe('owner ruling, 16 Nov: drive before payout setup', () => {
     await settle();
     expect(ready.container.querySelector('[data-testid="setup-payouts"]')).toBeNull();
     expect(ready.container.textContent).toContain('Next payout');
+  });
+});
+
+describe('2 Dec review: one honest payout step and the whole sum', () => {
+  const today = { ...ZERO('today'), balance_before: '216.00', period_balance: '0.00', other_changes: '-30.00', balance_now: '186.00' };
+  const answer = (setup: object) => async (p: string) => (p.startsWith('/driver/requirements/')
+    ? { payout_method: { kind: 'upi', upi_masked: '••orpay', held_until: null, ready: false, setup } }
+    : p.startsWith('/driver/earnings/period/?period=today') ? today
+      : p.startsWith('/driver/withdrawals/balance/') ? { available_balance: '186.00', currency: 'INR' } : newDriver(p));
+  const activation = { step: 'activation', method: 'UPI ••orpay', line: '', action: null, held_until: null };
+
+  it('payouts: the step still missing and no button when there is nothing to do', async () => {
+    api.get.mockImplementation(answer(activation));
+    const { container } = page(<DriverPayouts />);
+    await settle();
+    expect(container.querySelector('[data-testid="payout-step"]')?.textContent)
+      .toBe('UPI ••orpay added · payouts start once SaaradhiGo activates your payout account');
+    expect(container.querySelector('[data-testid="setup-payouts"]')).toBeNull();
+    expect(container.querySelector('[data-testid="waiting-sum"]')?.textContent)
+      .toBe('Balance from before ₹216 + today ₹0 − payouts and fees ₹30 = ₹186');
+    expect(container.textContent).not.toContain('collected ₹');
+  });
+
+  it('dashboard: the same step, not a link, and the whole sum under the waiting amount', async () => {
+    api.get.mockImplementation(answer(activation));
+    const { container } = page(<DriverDashboard />);
+    await settle();
+    const banner = container.querySelector('[data-testid="payout-setup-banner"]');
+    expect(banner?.tagName).toBe('DIV');
+    expect(banner?.textContent).toContain('payouts start once SaaradhiGo activates your payout account');
+    expect(container.querySelector('[data-testid="waiting-sum"]')?.textContent).toContain('= ₹186');
+    expect(container.textContent).not.toContain('Earned minus cash you collected');
   });
 });
 

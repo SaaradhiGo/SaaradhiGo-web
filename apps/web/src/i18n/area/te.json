@@ -907,5 +907,18 @@
   "Tolls paid back": "టోల్స్ తిరిగి చెల్లింపు",
   "Today's balance": "ఈరోజు బ్యాలెన్స్",
   "Balance from before": "ముందు నుంచి ఉన్న బ్యాలెన్స్",
-  "Payouts and fees": "చెల్లింపులు, ఫీజులు"
+  "Payouts and fees": "చెల్లింపులు, ఫీజులు",
+  "Add a bank account or UPI ID to get paid.": "చెల్లింపులు పొందడానికి బ్యాంక్ ఖాతా లేదా UPI ID జోడించండి.",
+  "Finish your Stripe setup to get paid.": "చెల్లింపులు పొందడానికి మీ Stripe సెటప్ పూర్తి చేయండి.",
+  "{method}: we could not verify it. Check the details.": "{method}: మేము దీన్ని ధృవీకరించలేకపోయాము. వివరాలు చూడండి.",
+  "{method} added · verification pending": "{method} జోడించబడింది · ధృవీకరణ పెండింగ్‌లో ఉంది",
+  "{method} added · payouts start once SaaradhiGo activates your payout account": "{method} జోడించబడింది · SaaradhiGo మీ చెల్లింపు ఖాతాను సక్రియం చేసిన వెంటనే చెల్లింపులు మొదలవుతాయి",
+  "{method} · payouts paused for 24 hours after your change": "{method} · మీ మార్పు తర్వాత 24 గంటలు చెల్లింపులు ఆగాయి",
+  "{method} · payouts on": "{method} · చెల్లింపులు ఆన్‌లో ఉన్నాయి",
+  "Finish payout setup": "చెల్లింపు సెటప్ పూర్తి చేయండి",
+  "Fix payout details": "చెల్లింపు వివరాలు సరిచేయండి",
+  "Payouts are not on yet": "చెల్లింపులు ఇంకా ఆన్ కాలేదు",
+  "Balance from before {amount}": "ముందటి బ్యాలెన్స్ {amount}",
+  "today {amount}": "ఈరోజు {amount}",
+  "payouts and fees {amount}": "చెల్లింపులు మరియు రుసుములు {amount}"
 }

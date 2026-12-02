@@ -12,6 +12,7 @@
  *     invent its own.
  */
 import { can, type AdminAccess } from './adminScope';
+import { consoleToday } from './consoleToday';
 import { formatMinor, formatWhole } from './trips';
 
 export { formatMinor, formatWhole };
@@ -68,12 +69,9 @@ export function shiftDate(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Today as YYYY-MM-DD in the browser's own calendar. */
+/** Today as YYYY-MM-DD in the scope's market zone, never the browser's (consoleToday). */
 export function todayLocal(now: Date = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return consoleToday(now);
 }
 
 /** The longest range the server will aggregate in one request. */

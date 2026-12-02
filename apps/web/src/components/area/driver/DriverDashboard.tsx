@@ -7,6 +7,7 @@ import { type PeriodTotals, balance as loadBalance, daily, nextExpiry, period, v
 import { fullDate, money, rangeLabel, setMarketZone } from '@/lib/area/format';
 import { type FileTile, type Requirements, STEP_INFO, fixAt, setupHref } from '@/lib/area/requirements';
 import { blockingLabels, readyToDrive } from '@/lib/area/setupChecks';
+import { stepAction, stepLine, waitingSum } from '@/lib/area/payoutSetup';
 import { useLoad } from '@/lib/area/useLoad';
 import { IAlert, IDoc } from '../icons';
 import { LoadError, Skel } from '../states';
@@ -137,13 +138,23 @@ export function DriverDashboard() {
       <DriverTop title={tr('Dashboard')} me={me} />
       <main className="dr-main">
         {req.data?.paused ? <PausedCard paused={req.data.paused} /> : <SetupCard data={req.data} />}
-        {req.data && !req.data.paused && req.data.payout_method?.ready === false && (
-          <a href={setupHref('payouts')} className="acard arow" data-testid="payout-setup-banner"
-            style={{ padding: 16, gap: 12, justifyContent: 'space-between', textDecoration: 'none', color: 'inherit', minHeight: 44 }}>
-            <span className="ab">{tr('Set up payouts to get paid')}</span>
-            <span className="a14 amut">{tr('Your earnings wait in your wallet until then.')}</span>
-          </a>
-        )}
+        {/* 2 Dec review: the one payout step still missing; a link only when the driver can act. */}
+        {req.data && !req.data.paused && req.data.payout_method?.ready === false && (() => {
+          const s = req.data.payout_method.setup;
+          const act = s ? stepAction(s, tr) : tr('Set up payouts to get paid');
+          const body = (
+            <>
+              <span className="ab">{act ?? tr('Payouts are not on yet')}</span>
+              <span className="a14 amut" data-testid="payout-step">{s ? stepLine(s, tr) : tr('Your earnings wait in your wallet until then.')}</span>
+            </>
+          );
+          const style = { padding: 16, gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' as const, textDecoration: 'none', color: 'inherit', minHeight: 44 };
+          return act ? (
+            <a href={setupHref('payouts')} className="acard arow" data-testid="payout-setup-banner" style={style}>{body}</a>
+          ) : (
+            <div className="acard arow" data-testid="payout-setup-banner" role="status" style={style}>{body}</div>
+          );
+        })()}
         {soon && (
           <div className="anote">
             <span className="anote__icon"><IAlert /></span>
@@ -185,7 +196,8 @@ export function DriverDashboard() {
               <div className="a40">{money(b.available_balance ?? 0, b.currency ?? cur, locale)}</div>
             ) : <Skel h={40} w={140} />}
             {/* Idaho bans cash (49-3712): the cash half of the line only where cash is taken. */}
-            {today.data?.cash_allowed !== false && <div className="a14">{tr('Earned minus cash you collected')}</div>}
+            {/* 2 Dec review: the waiting amount explained whole, never a partial line. */}
+            {waitingSum(t, tr, locale) && <div className="a14" data-testid="waiting-sum">{waitingSum(t, tr, locale)}</div>}
           </div>
         </div>
         {t?.period_balance != null && <TodaySum t={t} payoutReady={req.data?.payout_method?.ready !== false} available={b?.available_balance ?? null} />}
