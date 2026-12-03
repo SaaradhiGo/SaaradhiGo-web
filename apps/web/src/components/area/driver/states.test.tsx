@@ -84,10 +84,10 @@ describe('a brand-new driver sees zeros, not dots', () => {
     await settle();
     expect(container.textContent).not.toMatch(PLACEHOLDER);
     const lines = [...container.querySelectorAll('[data-stat]')].map((e) => e.textContent);
-    expect(lines).toHaveLength(5);
+    expect(lines).toHaveLength(3);   // 2 Dec: no "Trip fares" tile when it equals "You earned"
     // 18 Nov: a zero fee reads "No platform fee" rather than an amount.
     // 19 Nov (owner): India's earnings read in whole rupees.
-    lines.forEach((l, i) => expect(l).toMatch(i === 2 ? /^No platform fee$/ : /₹0(?!\.)/));
+    lines.forEach((l, i) => expect(l).toMatch(i === 1 ? /^No platform fee$/ : /₹0(?!\.)/));
     expect(container.querySelector('.askel')).toBeNull();
   });
 
@@ -105,7 +105,7 @@ describe('a brand-new driver sees zeros, not dots', () => {
     expect(container.textContent).toContain('₹0');
     expect(container.textContent).toContain('No payouts yet');
     expect(container.textContent).not.toMatch(PLACEHOLDER);
-    expect(container.textContent).toContain('in cash');
+    expect(container.textContent).toContain('more cash than you earned');   // the cash note, where cash is taken
   });
 
   it('payouts in Idaho (cash banned, 49-3712): no cash wording', async () => {
@@ -113,7 +113,7 @@ describe('a brand-new driver sees zeros, not dots', () => {
       ? { ...ZERO('today'), timezone: 'America/Boise', currency: 'USD', cash_allowed: false } : newDriver(p)));
     const { container } = page(<DriverPayouts />);
     await settle();
-    expect(container.textContent).toContain('You earned');
+    expect(container.textContent).toContain('No payouts yet');
     expect(container.textContent).not.toContain('cash');
   });
 });
@@ -133,7 +133,7 @@ describe('a failing API shows the error, and Try again works', () => {
     await act(async () => { fireEvent.click(getAllByText('Try again')[0]); });
     await settle();
     expect(container.textContent).not.toContain("We couldn't load your earnings.");
-    expect(container.querySelectorAll('[data-stat]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-stat]')).toHaveLength(3);
   });
 
   it('a request that never answers is tried once more, then an error after twenty seconds, not endless loading', async () => {
@@ -161,5 +161,79 @@ describe('owner ruling, 16 Nov: drive before payout setup', () => {
     const banner = container.querySelector('[data-testid="payout-setup-banner"]');
     expect(banner?.textContent).toContain('Set up payouts to get paid');
     expect(banner?.getAttribute('href')).toContain('/driver/setup/payouts');
+  });
+
+  it('2 Dec review: payouts before setup show one Set up payouts button, no next payout or Withdraw now', async () => {
+    const bal = { available_balance: '186.00', currency: 'INR', instant: { available: true },
+      next_payout: { at: '2026-12-08T04:30:00Z', estimated_amount: '186.00', currency: 'INR' } };
+    const answer = (ready: boolean) => async (p: string) => (p.startsWith('/driver/requirements/')
+      ? { payout_method: { kind: 'bank', held_until: null, ready } }
+      : p.startsWith('/driver/withdrawals/balance/') ? bal : newDriver(p));
+    api.get.mockImplementation(answer(false));
+    const { container } = page(<DriverPayouts />);
+    await settle();
+    const button = container.querySelector('[data-testid="setup-payouts"]');
+    expect(button?.textContent).toBe('Set up payouts');
+    expect(button?.getAttribute('href')).toContain('/driver/setup/payouts');
+    expect(container.textContent).not.toContain('Next payout');
+    expect(container.textContent).not.toContain('Withdraw now');
+    cleanup();
+
+    api.get.mockImplementation(answer(true));
+    const ready = page(<DriverPayouts />);
+    await settle();
+    expect(ready.container.querySelector('[data-testid="setup-payouts"]')).toBeNull();
+    expect(ready.container.textContent).toContain('Next payout');
+  });
+});
+
+describe('2 Dec review: one honest payout step and the whole sum', () => {
+  const today = { ...ZERO('today'), balance_before: '216.00', period_balance: '0.00', other_changes: '-30.00', balance_now: '186.00' };
+  const answer = (setup: object) => async (p: string) => (p.startsWith('/driver/requirements/')
+    ? { payout_method: { kind: 'upi', upi_masked: '••orpay', held_until: null, ready: false, setup } }
+    : p.startsWith('/driver/earnings/period/?period=today') ? today
+      : p.startsWith('/driver/withdrawals/balance/') ? { available_balance: '186.00', currency: 'INR' } : newDriver(p));
+  const activation = { step: 'activation', method: 'UPI ••orpay', line: '', action: null, held_until: null };
+
+  it('payouts: the step still missing and no button when there is nothing to do', async () => {
+    api.get.mockImplementation(answer(activation));
+    const { container } = page(<DriverPayouts />);
+    await settle();
+    expect(container.querySelector('[data-testid="payout-step"]')?.textContent)
+      .toBe('UPI ••orpay added · payouts start once SaaradhiGo activates your payout account');
+    expect(container.querySelector('[data-testid="setup-payouts"]')).toBeNull();
+    expect(container.textContent).toContain('Waiting for payouts to start');   // nothing for the driver to do
+    expect(container.textContent).not.toContain('Waiting for payout setup');
+    expect(container.querySelector('[data-testid="waiting-sum"]')?.textContent)
+      .toBe('Balance from before ₹216 + today ₹0 − payouts and fees ₹30 = ₹186');
+    expect(container.textContent).not.toContain('collected ₹');
+  });
+
+  it('dashboard: the same step, not a link, and the whole sum under the waiting amount', async () => {
+    api.get.mockImplementation(answer(activation));
+    const { container } = page(<DriverDashboard />);
+    await settle();
+    const banner = container.querySelector('[data-testid="payout-setup-banner"]');
+    expect(banner?.tagName).toBe('DIV');
+    expect(container.querySelector('[data-testid="balance-label"]')?.textContent).toBe('Waiting for payouts to start');
+    expect(banner?.textContent).toContain('payouts start once SaaradhiGo activates your payout account');
+    expect(container.querySelector('[data-testid="waiting-sum"]')?.textContent).toContain('= ₹186');
+    expect(container.textContent).not.toContain('Earned minus cash you collected');
+  });
+});
+
+describe('1 Dec review: today as a sum', () => {
+  it('You earned + Tolls paid back − Cash you collected = Today’s balance, then before and waiting', async () => {
+    api.get.mockImplementation(async (p: string) => (p.startsWith('/driver/earnings/period/?period=today')
+      ? { ...ZERO('today'), trips: 2, net: '1530.00', earned: '1530.00', cash_collected: '1614.00', tips_enabled: false,
+          tolls_paid_back: '84.00', period_balance: '0.00', balance_before: '216.00', other_changes: '0.00', balance_now: '216.00' }
+      : p.startsWith('/driver/withdrawals/balance/') ? { available_balance: '216.00', currency: 'INR' } : newDriver(p)));
+    const { container } = page(<DriverDashboard />);
+    await settle();
+    const card = container.querySelector('[data-testid="today-sum"]');
+    expect(card).not.toBeNull();
+    const rows = [...card!.querySelectorAll('.pf-row')].map((r) => r.textContent);
+    expect(rows).toEqual(['You earned₹1,530', 'Tolls paid back+ ₹84', 'Cash you collected− ₹1,614',
+      "Today's balance₹0", 'Balance from before₹216', expect.stringMatching(/₹216$/)]);
   });
 });

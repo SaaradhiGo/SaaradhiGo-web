@@ -40,7 +40,7 @@ export function fareDigits(amount: string | number | null | undefined): string |
   if (amount === null || amount === undefined || amount === '') return null;
   const n = Number(amount);
   if (!Number.isFinite(n)) return null;
-  return Math.round(n).toLocaleString('en-IN');
+  return (Math.round(n) || 0).toLocaleString('en-IN');   // never "-0
 }
 
 /**
@@ -84,7 +84,8 @@ export function distanceInMarketUnit(km: string | number | null | undefined, cur
   const n = Number(km);
   if (!Number.isFinite(n)) return null;
   if (currency === 'USD') return { value: (n * 0.621371).toFixed(1), unit: 'mi' };
-  return { value: n.toFixed(n < 10 ? 1 : 0), unit: 'km' };
+  // 1 Dec review: one decimal at any length, as the apps and the receipt show it ("35.2 km").
+  return { value: n.toFixed(1), unit: 'km' };
 }
 
 /**
@@ -106,7 +107,7 @@ export function formatExact(
   });
   const symbol = currencySymbol(currency);
   const body = symbol.length === 1 ? `${symbol}${digits}` : `${symbol} ${digits}`.trim();
-  return oneLine(n < 0 ? `-${body}` : body);
+  return oneLine(n < 0 && /[1-9]/.test(digits) ? `-${body}` : body);   // never "-₹0"
 }
 
 /**

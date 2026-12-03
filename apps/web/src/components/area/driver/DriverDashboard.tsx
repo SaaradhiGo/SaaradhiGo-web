@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { useTr } from '@/i18n/website';
-import { balance as loadBalance, daily, nextExpiry, period, vehicles as loadVehicles } from '@/lib/area/driver';
+import { type PeriodTotals, balance as loadBalance, daily, nextExpiry, period, vehicles as loadVehicles } from '@/lib/area/driver';
 import { fullDate, money, rangeLabel, setMarketZone } from '@/lib/area/format';
 import { type FileTile, type Requirements, STEP_INFO, fixAt, setupHref } from '@/lib/area/requirements';
 import { blockingLabels, readyToDrive } from '@/lib/area/setupChecks';
+import { stepAction, stepLine, waitingLabel, waitingSum } from '@/lib/area/payoutSetup';
 import { useLoad } from '@/lib/area/useLoad';
 import { IAlert, IDoc } from '../icons';
 import { LoadError, Skel } from '../states';
@@ -137,13 +138,23 @@ export function DriverDashboard() {
       <DriverTop title={tr('Dashboard')} me={me} />
       <main className="dr-main">
         {req.data?.paused ? <PausedCard paused={req.data.paused} /> : <SetupCard data={req.data} />}
-        {req.data && !req.data.paused && req.data.payout_method?.ready === false && (
-          <a href={setupHref('payouts')} className="acard arow" data-testid="payout-setup-banner"
-            style={{ padding: 16, gap: 12, justifyContent: 'space-between', textDecoration: 'none', color: 'inherit', minHeight: 44 }}>
-            <span className="ab">{tr('Set up payouts to get paid')}</span>
-            <span className="a14 amut">{tr('Your earnings wait in your wallet until then.')}</span>
-          </a>
-        )}
+        {/* 2 Dec review: the one payout step still missing; a link only when the driver can act. */}
+        {req.data && !req.data.paused && req.data.payout_method?.ready === false && (() => {
+          const s = req.data.payout_method.setup;
+          const act = s ? stepAction(s, tr) : tr('Set up payouts to get paid');
+          const body = (
+            <>
+              <span className="ab">{act ?? tr('Payouts are not on yet')}</span>
+              <span className="a14 amut" data-testid="payout-step">{s ? stepLine(s, tr) : tr('Your earnings wait in your wallet until then.')}</span>
+            </>
+          );
+          const style = { padding: 16, gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' as const, textDecoration: 'none', color: 'inherit', minHeight: 44 };
+          return act ? (
+            <a href={setupHref('payouts')} className="acard arow" data-testid="payout-setup-banner" style={style}>{body}</a>
+          ) : (
+            <div className="acard arow" data-testid="payout-setup-banner" role="status" style={style}>{body}</div>
+          );
+        })()}
         {soon && (
           <div className="anote">
             <span className="anote__icon"><IAlert /></span>
@@ -179,15 +190,17 @@ export function DriverDashboard() {
           </div>
           <div className="acard dr-stat">
             <div className="albl" data-testid="balance-label">
-              {req.data && req.data.payout_method?.ready === false ? tr('Waiting for payout setup') : tr('Ready to withdraw')}
+              {req.data && req.data.payout_method?.ready === false ? waitingLabel(req.data.payout_method.setup, tr) : tr('Ready to withdraw')}
             </div>
             {bal.state === 'error' ? <LoadError what="balance" retry={bal.retry} /> : b ? (
               <div className="a40">{money(b.available_balance ?? 0, b.currency ?? cur, locale)}</div>
             ) : <Skel h={40} w={140} />}
             {/* Idaho bans cash (49-3712): the cash half of the line only where cash is taken. */}
-            {today.data?.cash_allowed !== false && <div className="a14">{tr('Earned minus cash you collected')}</div>}
+            {/* 2 Dec review: the waiting amount explained whole, never a partial line. */}
+            {waitingSum(t, tr, locale) && <div className="a14" data-testid="waiting-sum">{waitingSum(t, tr, locale)}</div>}
           </div>
         </div>
+        {t?.period_balance != null && <TodaySum t={t} payoutReady={req.data?.payout_method?.ready !== false} waiting={waitingLabel(req.data?.payout_method?.setup, tr)} available={b?.available_balance ?? null} />}
         <div className="dr-grid2">
           {firstRide ? (
             <section className="acard" style={{ padding: 20 }} data-testid="first-ride">
@@ -212,5 +225,34 @@ export function DriverDashboard() {
         </div>
       </main>
     </>
+  );
+}
+
+
+/** 1 Dec review: today's earnings as a sum the driver can check, as the app's earnings card shows it. */
+function TodaySum({ t, payoutReady, available, waiting }: { t: PeriodTotals; payoutReady: boolean; available: string | null; waiting: string }) {
+  const tr = useTr();
+  const { locale } = useLocale();
+  const m = (v: string | null | undefined) => money(v ?? 0, t.currency, locale) ?? '';
+  const signed = (v: string | null | undefined, sign: '+' | '−') => (Number(v ?? 0) === 0 ? m(v) : `${sign} ${m(String(Math.abs(Number(v))))}`);
+  const other = Number(t.other_changes ?? 0);
+  const rows: [string, string, boolean?][] = [
+    [tr('You earned'), m(t.earned ?? t.net)],
+    [tr('Tolls paid back'), signed(t.tolls_paid_back, '+')],
+    [tr('Cash you collected'), signed(t.cash_collected, '−')],
+    [tr("Today's balance"), m(t.period_balance), true],
+    [tr('Balance from before'), m(t.balance_before)],
+    ...(other !== 0 ? [[tr('Payouts and fees'), signed(t.other_changes, other < 0 ? '−' : '+')] as [string, string]] : []),
+    [payoutReady ? tr('Ready to withdraw') : waiting, m(available ?? t.balance_now), true],
+  ];
+  return (
+    <section className="acard" style={{ padding: 20 }} data-testid="today-sum">
+      <h2 className="a20">{tr('Today')}</h2>
+      {rows.map(([k, v, strong]) => (
+        <div key={k} className="pf-row" style={strong ? { borderTop: '1px solid var(--c-border)', paddingTop: 8 } : undefined}>
+          <span className={strong ? 'ab' : 'amut'}>{k}</span><span className="ab">{v}</span>
+        </div>
+      ))}
+    </section>
   );
 }

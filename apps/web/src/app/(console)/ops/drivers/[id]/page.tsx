@@ -8,7 +8,7 @@ import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { can, useAdminAccess } from '@/lib/adminScope';
-import { currencySymbol } from '@/lib/money';
+import { currencySymbol, formatExact } from '@/lib/money';
 import { plural } from '@/lib/plural';
 import { classWord } from '@/lib/pricingWords';
 import { StatusChip, type ChipTone } from '@/components/console/kit/StatusChip';
@@ -73,7 +73,11 @@ type DriverDetail = {
   fatigue: { locked: boolean; locked_until: string | null; active_seconds_24h: number } | null;
   cancellations: { last_24h: number; last_7d: number; last_30d: number };
   recent_trips: Trip[];
-  earnings: { lifetime: string; today: string; this_month: string; wallet_balance: string; currency?: string };
+  earnings: {
+    lifetime: string; today: string; this_month: string; wallet_balance: string; currency?: string;
+    /** 2 Dec review: the month in the driver's own two figures, and the plan's rule. */
+    month_earned?: string | null; month_after_fees?: string | null; month_platform_fee?: string | null; plan_words?: string | null;
+  };
   compliance?: { country: string; missing: string[] };
   home_city?: { code: string; name: string; timezone: string } | null;
   kyc_state?: string;
@@ -354,9 +358,16 @@ export default function DriverDetailPage() {
             </span>
           ) : undefined}>
             <Facts>
-              <Fact label="Wallet">{data.earnings.wallet_balance}</Fact>
-              <Fact label="This month">{data.earnings.this_month}</Fact>
-              <Fact label="Lifetime">{data.earnings.lifetime}</Fact>
+              {/* 2 Dec review: amounts as the driver reads them ("₹3,272"), not raw "3272.00". */}
+              <Fact label="Wallet">{formatExact(data.earnings.wallet_balance, data.earnings.currency) ?? data.earnings.wallet_balance}</Fact>
+              {data.earnings.month_earned != null ? (
+                <>
+                  <Fact label="You earned (this month)">{formatExact(data.earnings.month_earned, data.earnings.currency)}</Fact>
+                  <Fact label="After platform fees (this month)">{formatExact(data.earnings.month_after_fees ?? data.earnings.month_earned, data.earnings.currency)}</Fact>
+                </>
+              ) : <Fact label="This month">{data.earnings.this_month}</Fact>}
+              <Fact label="Lifetime fares">{formatExact(data.earnings.lifetime, data.earnings.currency) ?? data.earnings.lifetime}</Fact>
+              {data.earnings.plan_words ? <Fact label="Plan">{data.earnings.plan_words}</Fact> : null}
               <Fact label="UPI">
                 {data.upi_id ? <Revealable value={data.upi_id} label="UPI handle" target={target} field="upi_id" /> : 'Not set'}
               </Fact>

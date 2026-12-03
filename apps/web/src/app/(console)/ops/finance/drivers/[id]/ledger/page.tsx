@@ -7,9 +7,11 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { can, useAdminAccess } from '@/lib/adminScope';
 import { useDensity } from '@/lib/consolePrefs';
-import { stamp, timeZoneFor } from '@/lib/consoleTime';
+import { stamp, timeZoneFor, zoneAbbreviation } from '@/lib/consoleTime';
+import { formatWhole } from '@/lib/trips';
+import { roundWhole, wholeRow, wholeTotals } from '@/lib/ledgerDisplay';
 import {
-  LEDGER_KIND, LEDGER_PURPOSE, cityName, formatMinor, isDate, rangeProblem, signedMoney,
+  LEDGER_KIND, LEDGER_PURPOSE, cityName, formatMinor as exactMinor, isDate, rangeProblem,
 } from '@/lib/finance';
 import { canAdjustBalance } from '@/lib/financeActions';
 import { carryOverWords, type PayoutHoldRow, type RecoveryDebtRow } from '@/lib/fraud';
@@ -64,6 +66,14 @@ type Ledger = {
   entries: { count: number; page: number; page_size: number; results: Entry[] };
   memo: Memo[];
 };
+
+/** 2 Dec review: India reads in whole rupees here; the ledger keeps its stored paise (display only). */
+function money(minor: number | null | undefined, currency: string | null | undefined, signed = false): string {
+  return (currency ?? '').toUpperCase() === 'INR' ? formatWhole(minor, currency, { signed }) : exactMinor(minor, currency, { signed });
+}
+
+/** India's whole-rupee view adds up as shown (ledgerDisplay.ts); other currencies show exact amounts. */
+const whole = (currency: string | null | undefined) => (currency ?? '').toUpperCase() === 'INR';
 
 function LedgerInner() {
   const params = useParams<{ id: string }>();
@@ -132,20 +142,20 @@ function LedgerInner() {
           ) : null}
           {e.settlement ? (
             <span className="muted">
-              {' '}· gross {formatMinor(e.settlement.gross_fare_minor, e.currency)} at {Number(e.settlement.commission_percent)}% commission
+              {' '}· gross {money(e.settlement.gross_fare_minor, e.currency)} at {Number(e.settlement.commission_percent)}% commission
             </span>
           ) : null}
         </>
       ),
     },
     { key: 'status', label: 'Status', width: '7rem', hideBelow: 1100, render: (e) => e.status },
-    { key: 'amount', label: 'Amount', num: true, width: '9rem', render: (e) => signedMoney(e.amount_minor, e.currency) },
-    { key: 'running', label: 'Balance', num: true, width: '9rem', render: (e) => formatMinor(e.running_balance_minor, e.currency) },
+    { key: 'amount', label: 'Amount', num: true, width: '9rem', render: (e) => money(whole(e.currency) ? wholeRow(e.amount_minor, e.running_balance_minor).amount : e.amount_minor, e.currency, true) },
+    { key: 'running', label: 'Balance', num: true, width: '9rem', render: (e) => money(whole(e.currency) ? roundWhole(e.running_balance_minor) : e.running_balance_minor, e.currency) },
   ];
   const memoColumns: Column<Memo>[] = [
     { key: 'at', label: 'When', width: '9.5rem', num: true, render: (m) => stamp(m.at, tz) },
     { key: 'kind', label: 'Event', render: (m) => LEDGER_KIND[m.kind] ?? m.kind.replace(/_/g, ' ') },
-    { key: 'amount', label: 'Amount', num: true, width: '9rem', render: (m) => formatMinor(m.amount_minor, m.currency) },
+    { key: 'amount', label: 'Amount', num: true, width: '9rem', render: (m) => money(m.amount_minor, m.currency) },
     { key: 'note', label: 'Note', hideBelow: 1100, render: (m) => m.note },
   ];
 
@@ -155,21 +165,23 @@ function LedgerInner() {
   const who = useRef({ name: '', code: '' });
   if (data) who.current = { name: data.driver.driver_name || refOf(data.driver), code: refOf(data.driver) };
 
+  const shownTotals = data && whole(cur) && data.opening_minor != null && data.debits_minor != null && data.closing_minor != null
+    ? wholeTotals({ opening: data.opening_minor, debits: data.debits_minor, closing: data.closing_minor }) : null;
   const tabs: RecordTab[] = [
     { key: 'statement', label: 'Statement', content: (
       <div className="grid gap-4">
       {data && data.has_wallet && cur && (
         <TileGrid>
-          <MetricTile label={`Opening · ${cur}`} value={formatMinor(data.opening_minor, cur)} />
-          <MetricTile label="Credits" tone="good" value={formatMinor(data.credits_minor, cur)} />
-          <MetricTile label="Debits" value={formatMinor(data.debits_minor, cur)} />
-          <MetricTile label={`Closing · ${cur}`} tone="money" value={formatMinor(data.closing_minor, cur)}
-            note={`Available balance now ${formatMinor(data.balance_minor, cur)}`} />
+          <MetricTile label="Opening" value={money(shownTotals?.opening ?? data.opening_minor, cur)} />
+          <MetricTile label="Credits" tone="good" value={money(shownTotals?.credits ?? data.credits_minor, cur)} />
+          <MetricTile label="Debits" value={money(shownTotals?.debits ?? data.debits_minor, cur)} />
+          <MetricTile label="Closing" tone="money" value={money(shownTotals?.closing ?? data.closing_minor, cur)}
+            note={`Available balance now ${money(data.balance_minor, cur)}`} />
         </TileGrid>
       )}
       {data && data.has_wallet && (data.unexplained_minor ?? 0) !== 0 && (
         <div className="ops-note ops-note--warn mb-4" role="alert">
-          <b>The wallet and the ledger disagree.</b> The wallet holds {formatMinor(data.unexplained_minor, cur)}{' '}
+          <b>The wallet and the ledger disagree.</b> The wallet holds {money(data.unexplained_minor, cur)}{' '}
           that no ledger row explains. The closing balance above is what the ledger adds up to;
           the available balance is what the wallet holds. Neither has been changed.
         </div>
@@ -238,7 +250,7 @@ function LedgerInner() {
           ) : null}
           {(data.held_rewards?.minor ?? 0) > 0 ? (
             <p className="m-0 mb-3">
-              <b>{formatMinor(data.held_rewards?.minor, cur)}</b> of rewards are pending review. They stay in the wallet but
+              <b>{money(data.held_rewards?.minor, cur)}</b> of rewards are pending review. They stay in the wallet but
               are left out of the next payout and of what the driver can withdraw; they are released by themselves
               after the country&rsquo;s hold period, or when the flag is dismissed.
             </p>
@@ -248,13 +260,13 @@ function LedgerInner() {
               density="compact" maxHeight={false}
               columns={[
                 { key: 'id', label: 'Recovery', width: '8rem', render: (d) => refFrom(d, 'approval_ref', 'Recovery request') },
-                { key: 'req', label: 'Approved', num: true, render: (d) => formatMinor(d.requested_minor, d.currency) },
-                { key: 'rec', label: 'Collected', num: true, render: (d) => formatMinor(d.recovered_minor, d.currency) },
-                { key: 'rem', label: 'Carry-over', num: true, render: (d) => formatMinor(d.remaining_minor, d.currency) },
+                { key: 'req', label: 'Approved', num: true, render: (d) => money(d.requested_minor, d.currency) },
+                { key: 'rec', label: 'Collected', num: true, render: (d) => money(d.recovered_minor, d.currency) },
+                { key: 'rem', label: 'Carry-over', num: true, render: (d) => money(d.remaining_minor, d.currency) },
                 { key: 'note', label: 'Payouts so far', hideBelow: 1100, render: (d) => (
                   d.deductions.length === 0
                     ? 'None yet'
-                    : `${d.deductions.map((x) => `${formatMinor(x.amount_minor, d.currency)} of ${formatMinor(x.payout_gross_minor, d.currency)}`).join(', ')} · ${carryOverWords(d, (m, c) => formatMinor(m, c))}`
+                    : `${d.deductions.map((x) => `${money(x.amount_minor, d.currency)} of ${money(x.payout_gross_minor, d.currency)}`).join(', ')} · ${carryOverWords(d, (m, c) => money(m, c))}`
                 ) },
               ]} />
           ) : null}
@@ -288,13 +300,13 @@ function LedgerInner() {
           refId={who.current.code || '—'}
           subtitle={data ? (
             <>
-              {cityName(data.driver.home_city)} · days are {data.range.timezone} days ·{' '}
+              {cityName(data.driver.home_city)} · Times in {zoneAbbreviation(data.range.timezone)} ·{' '}
               <PageLink page="drivers" href={`/ops/drivers/${data.driver.id}`}>Driver record</PageLink>
             </>
           ) : 'A driver statement.'}
           status={data && data.has_wallet && cur ? (
             <>
-              <StatusChip tone="neutral">Balance {formatMinor(data.balance_minor, cur)}</StatusChip>
+              <StatusChip tone="neutral">Balance {money(data.balance_minor, cur)}</StatusChip>
               {data.payout_hold ? <> <StatusChip tone="caution">Payouts on hold</StatusChip></> : null}
             </>
           ) : undefined}

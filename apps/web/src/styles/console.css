@@ -510,6 +510,13 @@
   gap: 10px;
   margin-bottom: 16px;
 }
+/* 2 Dec review: four tiles in 390 px left each about 70 px, and figures broke mid-number
+   ("₹1,1 / 08 / .9 / 4" on the driver ledger, "35 / .2" on a trip). Two a row on a phone. */
+@media (max-width: 640px) {
+  .ops-tiles, .ops-tiles--lead { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Two tiles of about 170 px still broke "−₹819.63" at 28 px; on a phone the figures read at 20 px. */
+  .ops-tiles .ops-tile__value { font-size: 20px; }
+}
 .ops-tile {
   display: grid; gap: 4px; align-content: start;
   padding: 14px 16px 13px;
@@ -945,6 +952,16 @@ a.ops-alert:hover { background: var(--ops-wash); }
 .ops-doc__open { font: 600 14px/1 var(--font-sans); color: var(--gold-text); text-decoration: none; border: 1px solid var(--ops-gold-edge); border-radius: 8px; padding: 7px 11px; white-space: nowrap; }
 .ops-doc__open:hover { background: var(--ui-band); }
 .ops-doc__missing { font: 600 14px/1 var(--font-sans); color: var(--ops-ink-6); white-space: nowrap; }
+/* 2 Dec review: on a phone each document is a card. Name, chip and expiry first; Open, Approve and
+   Reject on their own row underneath. Four columns at 390 px squeezed the text to one letter wide. */
+@media (max-width: 640px) {
+  .ops-doc, .ops-doc--review { grid-template-columns: 22px minmax(0, 1fr); align-items: start; row-gap: 10px;
+    border: 1px solid var(--ops-hairline); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .ops-doc:last-child, .ops-doc:first-child { padding: 12px; }
+  .ops-doc > .ops-doc__open, .ops-doc > .ops-doc__missing, .ops-doc > .ops-form__row { grid-column: 2 / -1; justify-self: start; }
+  .ops-doc > .ops-form__row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ops-doc__missing { white-space: normal; }
+}
 
 .ops-facts { display: grid; gap: 0; }
 .ops-fact { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--ops-hairline); font: 400 14px/1.45 var(--font-sans); }

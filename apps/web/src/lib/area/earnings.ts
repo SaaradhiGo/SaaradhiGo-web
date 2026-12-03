@@ -11,17 +11,17 @@ import { areaGet } from './api';
 export type HistoryPeriod = 'day' | 'week' | 'month' | 'year' | 'taxyear' | 'custom';
 export type HistorySummary = {
   trips: number; days_driven: number; fares: string; avg_fare: string; commission: string; daily_fee: string;
-  platform_fee: string; tips: string; tip_riders: number; earned: string; paid_to_bank: string; payouts: number;
+  platform_fee: string; tips: string; tip_riders: number; earned: string; after_fees?: string; paid_to_bank: string; payouts: number;
   cash_collected: string; unresolved_trips: number; fee_note: string; tips_enabled: boolean; cash_allowed?: boolean;
 };
 export type History = {
   period: HistoryPeriod; start: string; end: string; timezone: string; currency: string; today: string;
   joined: string | null; has_prev: boolean; has_next: boolean; prev: string; next: string;
   summary: HistorySummary;
-  chart: { unit: 'hour' | 'day' | 'month'; bars: { key: string; earned: string; trips: number; fares?: string; platform_fee?: string }[] };
+  chart: { unit: 'hour' | 'day' | 'month'; bars: { key: string; earned: string; after_fees?: string; trips: number; fares?: string; platform_fee?: string }[] };
 };
 export type MonthRow = {
-  month: string; so_far: boolean; trips: number; fares: string; platform_fee: string; tips: string; earned: string;
+  month: string; so_far: boolean; trips: number; fares: string; platform_fee: string; tips: string; earned: string; after_fees?: string;
   paid_to_bank: string; payouts: number; cash_collected: string;
 };
 export type Months = { currency: string; joined: string; months: MonthRow[] };

@@ -260,9 +260,11 @@ for (const [want, answer, label] of [['dd/mm/yyyy', null, 'DRIVER'], ['mm/dd/yyy
   const { ctx, page } = await open(browser, 'driver', '/driver/earnings');
   const n = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-stat]')]
     .map((e) => [e.getAttribute('data-stat'), Number((e.textContent ?? '').replace(/[^\d.]/g, ''))])));
-  if (Object.keys(n).length !== 5) fail(`/driver/earnings: ${Object.keys(n).length} summary cards, want 5`);
+  // 1 Dec review: no Tips card where the market has no tips (India), so 4 there, 5 with tips.
+  const want = 'Tips' in n ? 5 : 4;
+  if (Object.keys(n).length !== want) fail(`/driver/earnings: ${Object.keys(n).length} summary cards, want ${want}`);
   // 23 Nov: India cards read whole rupees, each rounded on its own: within ₹2 of adding up.
-  else if (Math.abs(n['Trip fares'] - n['Platform fee'] + n['Tips'] - n['You earned']) > 2) fail(`/driver/earnings: cards do not add up ${JSON.stringify(n)}`);
+  else if (Math.abs(n['Trip fares'] - n['Platform fee'] + (n['Tips'] ?? 0) - n['You earned']) > 2) fail(`/driver/earnings: cards do not add up ${JSON.stringify(n)}`);
   if (!(await page.$('[data-testid="all-months"] [data-month]'))) fail('/driver/earnings: no month in All months');
   await ctx.close();
 }
@@ -366,6 +368,8 @@ if (!QA) {
   const instant = (method, url, body) => {
     const p = url.replace(/^.*\/api\/v1/, '').split('?')[0];
     if (p === '/driver/withdrawals/balance/') return { available_balance: '397.00', currency: 'INR', withdrawals_available: true, instant: { available: true, provider: 'RazorpayX', saaradhigo_fee: '0.00' } };
+    // 2 Dec review: Withdraw now shows only once payouts are set up.
+    if (p === '/driver/requirements/') { const r = fixture(method, url, body); return { ...r, payout_method: { ...(r?.payout_method ?? {}), ready: true } }; }
     if (p === '/driver/withdrawals/instant/quote/') return { amount: '397.00', provider_fee: '5.90', provider_fee_label: 'Provider fee (RazorpayX)', saaradhigo_fee: '0.00', you_receive: '391.10', currency: 'INR', destination: 'UPI ra••@okaxis', arrival: 'In about 30 minutes', valid: true };
     return fixture(method, url, body);
   };

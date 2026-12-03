@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { useTr } from '@/i18n/website';
 import { type History, type HistoryPeriod, history as loadHistory } from '@/lib/area/earnings';
-import { dateLabel, dateOrder, datePlaceholder, monthYear, numericDate, parseNumericDate, shownDate, rangeLabel, setMarketZone } from '@/lib/area/format';
+import { dateLabel, dateOrder, datePlaceholder, monthYear, numericDate, parseNumericDate, shownDate, rangeLabel, setMarketZone, marketZone } from '@/lib/area/format';
 import { type Load, useLoad } from '@/lib/area/useLoad';
 import { IBack, ICalendar, IChevron, ISearch } from '../icons';
 import { useAccount } from '../ProfileMenu';
@@ -25,7 +25,8 @@ function daysBack(day: string, n: number): string {
 export function tabRange(t: Tab, tz?: string): { start: string; end: string } | null {
   const days = TABS.find(([k]) => k === t)?.[2] ?? 0;
   if (t === 'today' || t === 'custom' || !days) return null;
-  const end = tz ? marketToday(tz) : new Date().toLocaleDateString('en-CA');
+  // 2 Dec review: the market's today, never the browser's (a Los Angeles browser was a day behind India).
+  const end = marketToday(tz || marketZone());
   return { start: daysBack(end, days), end };
 }
 const noon = (d: string) => `${d}T12:00:00Z`;
@@ -56,12 +57,19 @@ export function usePeriod(initial: HistoryPeriod, anchor0?: string): PeriodState
   const first: Tab = initial === 'day' ? 'today' : initial === 'week' ? 'd7' : initial === 'year' || initial === 'taxyear' ? 'd365' : 'd30';
   const [period, setPeriod] = useState<HistoryPeriod>(first === 'today' ? 'day' : 'custom');
   const [anchor, setAnchor] = useState<string | undefined>(anchor0);
-  const [range, setRange] = useState<{ start: string; end: string } | null>(() => tabRange(first));
+  const [range, setRange] = useState<{ start: string; end: string } | null>(() => tabRange(first, marketZone()));
   const [tab, setTab] = useState<Tab>(first);
   useEffect(() => { if (anchor0) { setPeriod('day'); setAnchor(anchor0); setTab('today'); } }, [anchor0]);
   const hist = useLoad(() => (period === 'custom' && !range ? Promise.resolve(null)
     : loadHistory(period, anchor, period === 'custom' ? range ?? undefined : undefined)), [period, anchor, range]);
   setMarketZone(hist.data?.timezone);
+  // Once the API names the market zone, a rolling preset ends on that zone's today.
+  const zone = hist.data?.timezone;
+  useEffect(() => {
+    if (!zone || tab === 'today' || tab === 'custom') return;
+    const r = tabRange(tab, zone);
+    if (r && (r.end !== range?.end || r.start !== range?.start)) setRange(r);
+  }, [zone, tab]); // eslint-disable-line react-hooks/exhaustive-deps
   function pick(p: HistoryPeriod) { setPeriod(p); setAnchor(undefined); if (p !== 'custom') setRange(null); }
   function pickTab(t: Tab, tz: string) {
     setTab(t);

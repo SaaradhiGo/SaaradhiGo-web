@@ -77,6 +77,8 @@ type TripDetail = {
   fare: {
     estimated_fare: string | null; final_fare: string | null;
     estimated_distance_km: string | null; actual_distance_km: string | null;
+    /** 1 Dec review: what every screen shows; true when the GPS was not plausible and the plan is shown. */
+    distance_km?: string | null; duration_min?: string | null; distance_estimated?: boolean | null;
     surge_multiplier: string | null;
     payment_method: string | null; payment_status: string | null;
     breakdown: {
@@ -323,9 +325,9 @@ export default function TripDetailPage() {
         )}
         <MetricTile
           label="Distance"
-          value={distanceInMarketUnit(data.fare.actual_distance_km ?? data.fare.estimated_distance_km, cur)?.value ?? null}
+          value={distanceInMarketUnit(data.fare.distance_km ?? null, cur)?.value ?? null}
           unit={cur === 'USD' ? 'mi' : 'km'}
-          note={data.fare.actual_distance_km ? 'driven' : data.fare.estimated_distance_km ? 'estimated' : undefined}
+          note={data.fare.distance_estimated ? 'Distance estimated' : data.fare.distance_estimated === false ? 'driven' : data.fare.distance_km ? 'planned route' : undefined}
         />
         <MetricTile label="Surge" value={`×${data.fare.surge_multiplier ?? '1.00'}`} />
         <MetricTile

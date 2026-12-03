@@ -11,6 +11,7 @@
  *   * the query string, the URL and the API path have one mapping.
  */
 import { formatAge } from '@/lib/commandCentre';
+import { consoleToday } from './consoleToday';
 import { formatMinor } from './trips';
 
 export { formatMinor };
@@ -71,10 +72,9 @@ export function shiftDate(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Today on the console's calendar: the scope's market zone, never the browser's (consoleToday). */
 export function todayLocal(now: Date = new Date()): string {
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${m}-${d}`;
+  return consoleToday(now);
 }
 
 export function rangeDays(from: string, to: string): number {

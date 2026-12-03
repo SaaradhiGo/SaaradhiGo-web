@@ -166,7 +166,7 @@ export function TripDetail({ id, onClose }: { id: number; onClose: () => void })
             <div className="td-line"><span>{tr('Fare')}</span><span className="ab">{m(t.fare)}</span></div>
             <div className="td-line"><span>{tr('Platform fee')}</span><span className={fee.red ? 'ab ared' : 'ab'}>{fee.text}</span></div>
             {t.platform_fee_refunded && <div className="td-line"><span>{tr('Platform fee refunded')}</span><span className="ab agrn">+{m(t.platform_fee_refunded)}</span></div>}
-            <div className="td-line"><span>{tr('Tips')}</span><span className="ab">{m(t.tips)}</span></div>
+            {t.tips != null && <div className="td-line"><span>{tr('Tips')}</span><span className="ab">{m(t.tips)}</span></div>}
             <div className="td-line" style={{ borderTop: '1px solid var(--c-border)', paddingTop: 8 }}><span className="ab">{tr('You earned')}</span><span className="ab agrn">{m(t.earned)}</span></div>
             {t.tolls_fees_paid_back && (
               <div className="td-line" data-testid="trip-tolls-paid-back">

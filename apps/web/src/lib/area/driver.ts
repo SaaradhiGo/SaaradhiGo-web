@@ -28,6 +28,9 @@ export type PeriodTotals = {
   earned?: string;
   cash_collected: string;
   unresolved_trips: number;
+  /** 1 Dec review: earned + tolls paid back - cash collected = period_balance; before + period + other = now. */
+  tips_enabled?: boolean; tolls_paid_back?: string; period_balance?: string;
+  balance_before?: string; other_changes?: string; balance_now?: string;
 };
 
 /** 15 Nov: `tips` that day and `earned` = net + tips, as "Today you earned" counts them. */
