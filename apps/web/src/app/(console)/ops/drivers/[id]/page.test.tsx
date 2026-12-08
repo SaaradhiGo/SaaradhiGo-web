@@ -27,7 +27,8 @@ const DETAIL = {
   id: 2231, ref: 'D-HYD-7K3Q', status: 'online', approved: true, ratings: '4.42', total_trips: 812, license_expiry: '2027-01-01',
   upi_id: null, user: { id: 9, phone_number: '+91 3210', full_name: 'Ravi Kumar', email: null, is_active: true },
   vehicles: [], cancellations: { last_24h: 0, last_7d: 2, last_30d: 5 }, recent_trips: [],
-  earnings: { lifetime: '1,000.00', today: '0.00', this_month: '200.00', wallet_balance: '50.00', currency: 'INR' },
+  earnings: { lifetime: '1,000.00', today: '0.00', this_month: '200.00', wallet_balance: '50.00', currency: 'INR',
+    month_earned: '1410.00', month_platform_fee: '49.00', month_after_fees: '1361.00' },
   kyc_state: 'approved', documents: [], status_history: [],
   ratings_summary: { average: '4.42', count: 12, low: 2, distribution: { 5: 8, 4: 2, 3: 0, 2: 1, 1: 1 } },
   withdrawals: [{ id: 3, ref: 'WD-HYD-4K2M', amount: '1500.00', status: 'processed', payout_method: 'upi', requested_at: '2026-11-20T10:00:00Z', processed_at: null, payout_status: null, failure_count: 0 }],
@@ -50,7 +51,13 @@ describe('driver record page', () => {
     expect(screen.getByText(/2 trips rated 1 or 2 stars/)).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Money' }));
     expect(screen.getByText('WD-HYD-4K2M')).toBeTruthy();
-    expect(screen.getByText('₹1500.00')).toBeTruthy();
+    // 8 Dec: whole rupees as everywhere else, never "₹1500.00".
+    expect(screen.getByText('₹1,500')).toBeTruthy();
+    expect(screen.queryByText('₹1500.00')).toBeNull();
+    // The month adds up on the tab: earned − platform fee = after fees.
+    expect(screen.getByText('₹1,410')).toBeTruthy();
+    expect(screen.getByText(/−.*₹49$/)).toBeTruthy();
+    expect(screen.getByText('₹1,361')).toBeTruthy();
     expect(screen.getByText('processed')).toBeTruthy();
   });
 

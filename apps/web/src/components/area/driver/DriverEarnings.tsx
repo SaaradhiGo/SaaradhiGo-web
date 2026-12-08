@@ -120,7 +120,7 @@ function Stat({ label, value, sub, ink = false, tone }: { label: string; value: 
 
 type Statement = {
   summary: MonthRow & Record<string, unknown>; trips: { at: string | null; trip_id: number | null; method: string; fare: string | null; fee: string | null; earned: string | null }[];
-  payouts: { at: string; amount: string }[]; fees?: { at: string; amount: string; note: string }[]; currency: string; month: string; start: string; end: string;
+  payouts: { at: string; amount: string }[]; fees?: { at: string; day?: string; amount: string; note: string }[]; currency: string; month: string; start: string; end: string;
   driver: string; phone_masked: string; pan_masked: string | null; city: string; country: string; number: string; produced_on: string; fee_note?: string;
   company: { name: string; address: string; gstin: string };
   /** 1 Dec review: false where the market has no tips; the statement then has no Tips lines. */
@@ -167,7 +167,8 @@ function StatementSheet({ month, onClose }: { month: string; onClose: () => void
                 <h3 className="ab">{tr('Platform fees ({n})').replace('{n}', String(s.fees.length))}</h3>
                 {s.fees.map((f, i) => (
                   <div key={i} className="pf-row a14" data-testid="statement-fee">
-                    <span>{dateLabel(f.at, locale)} {f.note}</span>
+                    {/* 8 Dec: the day the fee is for (as the PDF and CSV), not the night it was taken. */}
+                    <span>{f.day ? dateLabel(noon(f.day), locale, 'UTC') : dateLabel(f.at, locale)} {f.note}</span>
                     <span className={Number(f.amount) < 0 ? 'agrn' : undefined}>{Number(f.amount) < 0 ? `+${m(String(-Number(f.amount)))}` : `−${m(f.amount)}`}</span>
                   </div>
                 ))}

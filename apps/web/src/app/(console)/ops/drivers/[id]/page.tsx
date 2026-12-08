@@ -226,7 +226,7 @@ export default function DriverDetailPage() {
   ];
   const payoutColumns: Column<Withdrawal>[] = [
     { key: 'ref', label: 'Payout', width: '9rem', render: (w) => (refOf(w) !== '—' ? <span className="sg-num">{refOf(w)}</span> : 'Withdrawal') },
-    { key: 'amount', label: 'Amount', num: true, width: '8rem', render: (w) => `${sym}${w.amount}` },
+    { key: 'amount', label: 'Amount', num: true, width: '8rem', render: (w) => formatExact(w.amount, data.earnings.currency ?? (country === 'US' ? 'USD' : 'INR')) ?? `${sym}${w.amount}` },
     { key: 'status', label: 'Status', width: '9rem', render: (w) => <StatusChip tone={PAYOUT_TONE[w.status] ?? 'neutral'}>{words(w.status)}</StatusChip> },
     { key: 'how', label: 'To', width: '6rem', hideBelow: 1100, render: (w) => (w.payout_method ? words(w.payout_method).toUpperCase() : '—') },
     { key: 'when', label: 'Asked', num: true, width: '10rem', render: (w) => cityTime(w.requested_at, tz) },
@@ -363,6 +363,11 @@ export default function DriverDetailPage() {
               {data.earnings.month_earned != null ? (
                 <>
                   <Fact label="You earned (this month)">{formatExact(data.earnings.month_earned, data.earnings.currency)}</Fact>
+                  {/* 8 Dec: the month's platform fee itself, so earned − fee = after fees reads on the tab. */}
+                  {data.earnings.month_platform_fee != null ? (
+                    <Fact label="Platform fee (this month)">{Number(data.earnings.month_platform_fee) === 0 ? 'No platform fee'
+                      : `−${formatExact(data.earnings.month_platform_fee, data.earnings.currency)}`}</Fact>
+                  ) : null}
                   <Fact label="After platform fees (this month)">{formatExact(data.earnings.month_after_fees ?? data.earnings.month_earned, data.earnings.currency)}</Fact>
                 </>
               ) : <Fact label="This month">{data.earnings.this_month}</Fact>}

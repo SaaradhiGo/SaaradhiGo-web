@@ -38,7 +38,9 @@ vi.mock('@/lib/area/api', () => ({
   areaGet: async (path: string) => {
     if (path.startsWith('/driver/earnings/history/')) return mode.daily ? DAILY : OCTOBER;
     if (path.startsWith('/driver/earnings/statement/')) {
-      return { summary: { ...DAILY.summary, month: '2026-10', so_far: false, paid_to_bank: '0.00' }, trips: [], payouts: [], fees: [], currency: 'INR',
+      return { summary: { ...DAILY.summary, month: '2026-10', so_far: false, paid_to_bank: '0.00' }, trips: [], payouts: [], currency: 'INR',
+        // 8 Dec: the 1 Oct fee is taken on 2 Oct (2 Oct in every time zone here); the sheet dates it 1 Oct.
+        fees: mode.daily ? [{ at: '2026-10-02T23:00:00+05:30', day: '2026-10-01', amount: '49.00', note: 'daily pass ₹49' }] : [],
         month: '2026-10', start: '2026-10-01', end: '2026-10-31', driver: 'Srinu', phone_masked: '', pan_masked: null, city: '', country: 'IN',
         number: 'S-1', produced_on: '2026-11-01', company: { name: '', address: '', gstin: '' }, tips_enabled: false };
     }
@@ -104,6 +106,10 @@ describe('earnings', () => {
     const sheet = container.ownerDocument.querySelector('[data-testid="statement-sheet"]')?.textContent ?? '';
     expect(sheet).toMatch(/You earned₹33,995Platform fee−[^₹\d]*₹2,975After platform fees₹31,020/);
     expect(sheet).not.toContain('Trip fares');
+    const fee = container.ownerDocument.querySelector('[data-testid="statement-fee"]')?.textContent ?? '';
+    expect(fee).toMatch(/(^|\D)1\s+Oct/);
+    expect(fee).not.toMatch(/(^|\D)2\s+Oct/);
+    expect(fee).toContain('−₹49');
     mode.daily = false;
   });
 });
