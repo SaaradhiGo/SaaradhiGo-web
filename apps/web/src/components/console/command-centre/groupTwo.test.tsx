@@ -65,4 +65,12 @@ describe('approved driver caveats', () => {
     expect(approvedCaveats({ kyc_state: 'approved', vehicle_number: null })).toEqual(['No vehicle']);
     expect(approvedCaveats({ ...ok, approval_blockers: [{}] })).toEqual(['Documents outstanding']);
   });
+  it('names what the checklist has open, never calls a payout method a document (8 Dec)', () => {
+    const summary = { done: 17, total: 18, blocking: [], outstanding: ['Payout method'], expiring: [] };
+    expect(approvedCaveats({ ...ok, requirements: { summary } })).toEqual(['Outstanding: Payout method']);
+    const both = { ...summary, blocking: ['Driving licence'], outstanding: ['Driving licence', 'Payout method'] };
+    expect(approvedCaveats({ ...ok, requirements: { summary: both } })).toEqual(['Outstanding: Driving licence, Payout method']);
+    expect(approvedCaveats({ ...ok, requirements: { summary: { ...summary, outstanding: [] } } })).toEqual([]);
+    expect(approvedCaveats({ ...ok, documents_expired: true })).toEqual(['Documents expired']);
+  });
 });

@@ -317,11 +317,16 @@ export function approvedCaveats(d: {
   if (d.kyc_state !== 'approved') return [];
   const out: string[] = [];
   // 12 Nov: the shared checklist (the driver's own pages and the approval gate) decides, when sent.
+  // 8 Dec review: name what is open ("Outstanding: Payout method"); a payout method or an
+  // address is not a document.
   const summary = (d.requirements as { summary?: RequirementsSummary } | null | undefined)?.summary;
-  const docsOpen = d.documents_expired || (summary
-    ? summary.outstanding.length > 0 || summary.blocking.length > 0
-    : (d.documents ?? []).some((x) => x.review_state !== 'approved') || (d.approval_blockers ?? []).length > 0);
-  if (docsOpen) out.push('Documents outstanding');
+  if (d.documents_expired) out.push('Documents expired');
+  else if (summary) {
+    const open = [...new Set([...summary.blocking, ...summary.outstanding])];
+    if (open.length) out.push(`Outstanding: ${open.join(', ')}`);
+  } else if ((d.documents ?? []).some((x) => x.review_state !== 'approved') || (d.approval_blockers ?? []).length > 0) {
+    out.push('Documents outstanding');
+  }
   const noVehicle = d.vehicles ? !d.vehicles.some((v) => v.is_active_vehicle) : d.vehicle_number === null;
   if (noVehicle) out.push('No vehicle');
   return out;

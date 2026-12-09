@@ -6,7 +6,7 @@ import { useLocale } from '@/i18n/LocaleProvider';
 import { useTr } from '@/i18n/website';
 import { type History, type MonthRow, downloadStatement, months as loadMonths } from '@/lib/area/earnings';
 import { areaGet } from '@/lib/area/api';
-import { addition, dateLabel, dateLocale, dateOrder, deduction, fare, month3, shownDate } from '@/lib/area/format';
+import { addition, dateLabel, dateLocale, deduction, fare, fullDate, month3 } from '@/lib/area/format';
 import { useLoad } from '@/lib/area/useLoad';
 import { messageFor } from '@/lib/publicAuth';
 import { IDoc } from '../icons';
@@ -15,7 +15,9 @@ import { PeriodSwitcher, periodLabel, usePeriod, ymLabel } from './PeriodSwitche
 import { Sheet } from './Sheet';
 import { DriverTop, useDriver } from './parts';
 
-const noon = (d: string) => `${d}T12:00:00Z`;
+const noon = (d: string) => (d.length === 10 ? `${d}T12:00:00Z` : d);
+/** A fee note without the date it starts with ("1 Dec: …", "Tue, Dec 1: …"): the row shows the day. */
+const undated = (note: string) => note.replace(/^(?:[A-Za-z]{3},\s)?(?:\d{1,2}\s[A-Za-z]{3}|[A-Za-z]{3}\s\d{1,2})(?:\s\d{4})?:\s*/, '');
 /** Whole rupees ("₹31,021"): the amount over a bar, like the Dashboard's, in full. */
 const whole = (v: number, currency: string | null | undefined, locale: string) => {
   try { return new Intl.NumberFormat(locale, { style: 'currency', currency: currency || 'INR', maximumFractionDigits: 0 }).format(v); }
@@ -119,7 +121,7 @@ function Stat({ label, value, sub, ink = false, tone }: { label: string; value: 
 }
 
 type Statement = {
-  summary: MonthRow & Record<string, unknown>; trips: { at: string | null; trip_id: number | null; method: string; fare: string | null; fee: string | null; earned: string | null }[];
+  summary: MonthRow & Record<string, unknown>; trips: { at: string | null; trip_id: number | null; trip_ref?: string | null; method: string; fare: string | null; fee: string | null; earned: string | null }[];
   payouts: { at: string; amount: string }[]; fees?: { at: string; day?: string; amount: string; note: string }[]; currency: string; month: string; start: string; end: string;
   driver: string; phone_masked: string; pan_masked: string | null; city: string; country: string; number: string; produced_on: string; fee_note?: string;
   company: { name: string; address: string; gstin: string };
@@ -134,7 +136,8 @@ function StatementSheet({ month, onClose }: { month: string; onClose: () => void
   const st = useLoad(() => areaGet<Statement>(`/driver/earnings/statement/?month=${month}`), [month]);
   const s = st.data;
   const m = (v: string | null | undefined) => fare(v ?? 0, s?.currency, locale) ?? '';
-  const d = (iso: string) => shownDate(iso, dateOrder(s?.country));
+  // 8 Dec review: dates in words, in the market's style ("9 Dec 2026" / "Dec 9, 2026").
+  const d = (iso: string) => fullDate(noon(iso), locale, 'UTC');
   return (
     <Sheet label={tr('Statement, {m}').replace('{m}', ymLabel(month, locale))} onClose={onClose} testid="statement-sheet">
         {st.state === 'error' && <LoadError what="earnings" retry={st.retry} />}
@@ -159,7 +162,7 @@ function StatementSheet({ month, onClose }: { month: string; onClose: () => void
             <h3 className="ab">{tr('Trips ({n})').replace('{n}', String(s.trips.length))}</h3>
             <div style={{ maxHeight: 240, overflowY: 'auto' }}>
               {s.trips.map((t, i) => (
-                <div key={i} className="pf-row a14"><span>{t.at ? dateLabel(t.at, locale) : ''} {t.trip_id ? `#${t.trip_id}` : ''}</span><span>{m(t.earned)}</span></div>
+                <div key={i} className="pf-row a14"><span>{[t.at ? fullDate(t.at, locale) : '', t.trip_ref ?? (t.trip_id ? `#${t.trip_id}` : '')].filter(Boolean).join(' · ')}</span><span>{m(t.earned)}</span></div>
               ))}
             </div>
             {!!s.fees?.length && (
@@ -168,14 +171,15 @@ function StatementSheet({ month, onClose }: { month: string; onClose: () => void
                 {s.fees.map((f, i) => (
                   <div key={i} className="pf-row a14" data-testid="statement-fee">
                     {/* 8 Dec: the day the fee is for (as the PDF and CSV), not the night it was taken. */}
-                    <span>{f.day ? dateLabel(noon(f.day), locale, 'UTC') : dateLabel(f.at, locale)} {f.note}</span>
+                    {/* 8 Dec review: the day once ("Tue, 1 Dec: 3 trips × ₹10 = ₹30"), not again inside the note. */}
+                    <span>{f.day ? dateLabel(noon(f.day), locale, 'UTC') : dateLabel(f.at, locale)}: {undated(f.note)}</span>
                     <span className={Number(f.amount) < 0 ? 'agrn' : undefined}>{Number(f.amount) < 0 ? `+${m(String(-Number(f.amount)))}` : `−${m(f.amount)}`}</span>
                   </div>
                 ))}
               </>
             )}
             <h3 className="ab">{tr('Payouts ({n})').replace('{n}', String(s.payouts.length))}</h3>
-            {s.payouts.map((p, i) => <div key={i} className="pf-row a14"><span>{dateLabel(p.at, locale)}</span><span>{m(p.amount)}</span></div>)}
+            {s.payouts.map((p, i) => <div key={i} className="pf-row a14"><span>{fullDate(p.at, locale)}</span><span>{m(p.amount)}</span></div>)}
           </>
         )}
     </Sheet>
