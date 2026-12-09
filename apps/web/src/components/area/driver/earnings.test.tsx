@@ -38,9 +38,11 @@ vi.mock('@/lib/area/api', () => ({
   areaGet: async (path: string) => {
     if (path.startsWith('/driver/earnings/history/')) return mode.daily ? DAILY : OCTOBER;
     if (path.startsWith('/driver/earnings/statement/')) {
-      return { summary: { ...DAILY.summary, month: '2026-10', so_far: false, paid_to_bank: '0.00' }, trips: [], payouts: [], currency: 'INR',
+      return { summary: { ...DAILY.summary, month: '2026-10', so_far: false, paid_to_bank: '0.00' }, currency: 'INR',
+        trips: [{ at: '2026-10-01T10:01:00+05:30', trip_id: 1401, trip_ref: 'HYD-7K2M', method: 'cash', fare: '300.00', fee: '0.00', earned: '300.00' }],
+        payouts: [{ at: '2026-10-09T10:00:00+05:30', amount: '186.00' }],
         // 8 Dec: the 1 Oct fee is taken on 2 Oct (2 Oct in every time zone here); the sheet dates it 1 Oct.
-        fees: mode.daily ? [{ at: '2026-10-02T23:00:00+05:30', day: '2026-10-01', amount: '49.00', note: 'daily pass ₹49' }] : [],
+        fees: mode.daily ? [{ at: '2026-10-02T23:00:00+05:30', day: '2026-10-01', amount: '49.00', note: '1 Oct: daily pass ₹49' }] : [],
         month: '2026-10', start: '2026-10-01', end: '2026-10-31', driver: 'Srinu', phone_masked: '', pan_masked: null, city: '', country: 'IN',
         number: 'S-1', produced_on: '2026-11-01', company: { name: '', address: '', gstin: '' }, tips_enabled: false };
     }
@@ -110,6 +112,13 @@ describe('earnings', () => {
     expect(fee).toMatch(/(^|\D)1\s+Oct/);
     expect(fee).not.toMatch(/(^|\D)2\s+Oct/);
     expect(fee).toContain('−₹49');
+    // 8 Dec review: the day once, the trip by its reference, dates in words.
+    expect(fee).toMatch(/1 Oct: daily pass ₹49/);
+    expect(fee.match(/1\s+Oct/g)).toHaveLength(1);
+    expect(sheet).toContain('1 Oct 2026 · HYD-7K2M');
+    expect(sheet).not.toContain('#1401');
+    expect(sheet).toContain('9 Oct 2026');
+    expect(sheet).toContain('1 Oct 2026 – 31 Oct 2026');
     mode.daily = false;
   });
 });
