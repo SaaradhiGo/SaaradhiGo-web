@@ -39,7 +39,7 @@ vi.mock('@/lib/area/api', () => ({
     if (path.startsWith('/driver/earnings/history/')) return mode.daily ? DAILY : OCTOBER;
     if (path.startsWith('/driver/earnings/statement/')) {
       return { summary: { ...DAILY.summary, month: '2026-10', so_far: false, paid_to_bank: '0.00' }, currency: 'INR',
-        trips: [{ at: '2026-10-01T10:01:00+05:30', trip_id: 1401, trip_ref: 'HYD-7K2M', method: 'cash', fare: '300.00', fee: '0.00', earned: '300.00' }],
+        trips: [{ at: '2026-10-01T10:01:00+05:30', trip_id: 14012, trip_ref: 'HYD-7K2M', method: 'cash', fare: '300.00', fee: '0.00', earned: '300.00' }],
         payouts: [{ at: '2026-10-09T10:00:00+05:30', amount: '186.00' }],
         // 8 Dec: the 1 Oct fee is taken on 2 Oct (2 Oct in every time zone here); the sheet dates it 1 Oct.
         fees: mode.daily ? [{ at: '2026-10-02T23:00:00+05:30', day: '2026-10-01', amount: '49.00', note: '1 Oct: daily pass ₹49' }] : [],
@@ -116,7 +116,7 @@ describe('earnings', () => {
     expect(fee).toMatch(/1 Oct: daily pass ₹49/);
     expect(fee.match(/1\s+Oct/g)).toHaveLength(1);
     expect(sheet).toContain('1 Oct 2026 · HYD-7K2M');
-    expect(sheet).not.toContain('#1401');
+    expect(sheet).not.toContain('#14012');
     expect(sheet).toContain('9 Oct 2026');
     expect(sheet).toContain('1 Oct 2026 – 31 Oct 2026');
     mode.daily = false;
