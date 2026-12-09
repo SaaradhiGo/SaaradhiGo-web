@@ -7,14 +7,20 @@
 #   usage: aws-web-deploy.sh <qa|prod>   (env: AWS_REGION, GITHUB_SHA, SMOKE=true|false)
 set -euo pipefail
 ENV_NAME="$1"
-REPO=saaradhigo/web
-URI="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com/${REPO}"
+# Separate registries: QA's role can only write saaradhigo-qa/*, never what production deploys.
 if [ "$ENV_NAME" = "qa" ]; then
-  SSM=/saaradhigo/qa; SITE=https://www.qa.saaradhigo.com; API=api.qa.saaradhigo.com
+  REPO=saaradhigo-qa/web; SSM=/saaradhigo/qa; SITE=https://www.qa.saaradhigo.com; API=api.qa.saaradhigo.com
 else
-  SSM=/saaradhigo/production; SITE=https://www.saaradhigo.com; API=api.saaradhigo.com
+  REPO=saaradhigo/web; SSM=/saaradhigo/production; SITE=https://www.saaradhigo.com; API=api.saaradhigo.com
 fi
+URI="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com/${REPO}"
 TAG="${ENV_NAME}-${GITHUB_SHA}"
+
+# Normally the backend deploy creates the registry (with its keep-the-last-10 rule) first.
+aws ecr describe-repositories --repository-names "$REPO" >/dev/null 2>&1 || \
+  aws ecr create-repository --repository-name "$REPO" --image-tag-mutability IMMUTABLE \
+    --image-scanning-configuration scanOnPush=true --encryption-configuration encryptionType=AES256 \
+    --tags Key=project,Value=saaradhigo >/dev/null
 
 digest_of() {
   aws ecr describe-images --repository-name "$REPO" --image-ids "imageTag=$1" \
