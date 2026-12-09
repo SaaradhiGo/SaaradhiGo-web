@@ -265,3 +265,117 @@ jobs:
         env:
           RAILWAY_PROD_TOKEN: ${{ secrets.RAILWAY_PROD_TOKEN }}
         run: python .github/scripts/railway_deploy.py "${{ github.sha }}" 3388a36e-f311-4a80-9dc0-83752c3266ab
+
+  web-image-arm64:
+    # Production and QA run on Graviton: build the production web image natively on GitHub's arm64
+    # runner (free for public repos). Pull requests and the two long-lived branches only.
+    name: web image builds on arm64
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker build (linux/arm64)
+        run: |
+          docker build apps/web -f apps/web/Dockerfile.production -t saaradhigo-web:arm64 \
+            --build-arg NEXT_PUBLIC_SITE_URL=https://www.qa.saaradhigo.com \
+            --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.qa.saaradhigo.com/api/v1 \
+            --build-arg NEXT_PUBLIC_WS_BASE_URL=wss://api.qa.saaradhigo.com
+          docker run --rm saaradhigo-web:arm64 node -e "console.log(process.arch)"
+
+  deploy-qa-aws:
+    # QA on AWS (one server, SaaradhiGo-backend/infra/qa) from develop, after every gate. The
+    # GitHub environment `qa` holds AWS_DEPLOY_ROLE_ARN (the QA OIDC role), AWS_REGION and
+    # DEPLOY_ENABLED; until DEPLOY_ENABLED is 'true' and the role is set, it skips and stays green.
+    name: deploy QA (AWS ap-south-1)
+    needs: [secret-scan, verify, console-sweep, web-image-arm64]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: qa
+    concurrency:
+      group: aws-qa-web
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+    steps:
+      - name: Is AWS QA switched on?
+        id: preflight
+        env:
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          ENABLED: ${{ vars.DEPLOY_ENABLED }}
+        run: |
+          if [ "$ENABLED" = "true" ] && [ -n "$ROLE" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=AWS QA deploy skipped::environment qa needs DEPLOY_ENABLED=true and AWS_DEPLOY_ROLE_ARN. Nothing was deployed."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.preflight.outputs.configured == 'true'
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: docker/setup-qemu-action@v3
+        if: steps.preflight.outputs.configured == 'true'
+      - uses: docker/setup-buildx-action@v3
+        if: steps.preflight.outputs.configured == 'true'
+      - name: Build (amd64 + arm64), record the digest, restart the QA stack
+        if: steps.preflight.outputs.configured == 'true'
+        run: .github/scripts/aws-web-deploy.sh qa
+
+  deploy-aws:
+    # India production on AWS (SaaradhiGo-backend/infra/production). Same gate as deploy-railway:
+    # only the push to main itself, after every gate, while PRODUCTION_DEPLOY_ENABLED is 'true', and
+    # only through the GitHub environment `production-in` (main only, Srini as required reviewer),
+    # which must also have DEPLOY_ENABLED 'true' and AWS_DEPLOY_ROLE_ARN set. US launch: a
+    # production-us job like this one.
+    name: deploy production-in (AWS ap-south-1)
+    needs: [secret-scan, verify, console-sweep, web-image-arm64]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: production-in
+    concurrency:
+      group: aws-production-in-web
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_REGION: ap-south-1
+      SMOKE: ${{ vars.PRODUCTION_CERT_VALIDATED == 'true' }}
+    steps:
+      - name: Is AWS production-in switched on?
+        id: preflight
+        env:
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          ENABLED: ${{ vars.DEPLOY_ENABLED }}
+        run: |
+          if [ "$ENABLED" = "true" ] && [ -n "$ROLE" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=AWS production deploy skipped::environment production-in needs DEPLOY_ENABLED=true and AWS_DEPLOY_ROLE_ARN. Nothing was deployed."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.preflight.outputs.configured == 'true'
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - uses: docker/setup-qemu-action@v3
+        if: steps.preflight.outputs.configured == 'true'
+      - uses: docker/setup-buildx-action@v3
+        if: steps.preflight.outputs.configured == 'true'
+      - name: Build (amd64 + arm64), record the digest, roll the app group, smoke, roll back on failure
+        if: steps.preflight.outputs.configured == 'true'
+        run: .github/scripts/aws-web-deploy.sh prod
