@@ -18,7 +18,11 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL \
     NEXT_PUBLIC_WS_BASE_URL=$NEXT_PUBLIC_WS_BASE_URL \
     NEXT_PUBLIC_MARKET=$NEXT_PUBLIC_MARKET
-RUN npm run build && npm prune --omit=dev
+# The environment's other NEXT_PUBLIC_* values (flags, Maps browser key) from Parameter Store, as a
+# BuildKit secret so the file never lands in a layer; optional, so a plain local build still works.
+RUN --mount=type=secret,id=public_env,required=false \
+    if [ -f /run/secrets/public_env ]; then . /run/secrets/public_env; fi && \
+    npm run build && npm prune --omit=dev
 
 FROM node:22-alpine
 WORKDIR /app
