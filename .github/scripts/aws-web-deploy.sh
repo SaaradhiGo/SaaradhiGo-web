@@ -11,7 +11,8 @@ ENV_NAME="$1"
 if [ "$ENV_NAME" = "qa" ]; then
   REPO=saaradhigo-qa/web; SSM=/saaradhigo/qa; SITE=https://www.qa.saaradhigo.com; API=api.qa.saaradhigo.com
 else
-  REPO=saaradhigo/web; SSM=/saaradhigo/production; SITE=https://www.saaradhigo.com; API=api.saaradhigo.com
+  # India production is on saaradhigo.in (Srini, 9 Dec; backend #357).
+  REPO=saaradhigo/web; SSM=/saaradhigo/production; SITE=https://www.saaradhigo.in; API=api.saaradhigo.in
 fi
 URI="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com/${REPO}"
 TAG="${ENV_NAME}-${GITHUB_SHA}"
@@ -30,8 +31,18 @@ digest_of() {
 DIGEST=$(digest_of "$TAG")
 if [ -z "$DIGEST" ] || [ "$DIGEST" = "None" ]; then
   aws ecr get-login-password | docker login --username AWS --password-stdin "${URI%%/*}"
+  # Every NEXT_PUBLIC_* value in Parameter Store (flags, the Maps browser key, ...) is baked into
+  # this build through a BuildKit secret file, so Parameter Store is the one place to set them.
+  PUBLIC_ENV=$(mktemp)
+  trap 'rm -f "$PUBLIC_ENV"' EXIT
+  aws ssm get-parameters-by-path --path "$SSM/web/" --with-decryption \
+    --query 'Parameters[*].[Name,Value]' --output json \
+    | jq -r '.[] | (.[0] | split("/") | last) as $k | select($k | startswith("NEXT_PUBLIC_"))
+             | "export \($k)=\(.[1] | @sh)"' > "$PUBLIC_ENV"
+  echo "web ($ENV_NAME) build values: $(cut -d= -f1 "$PUBLIC_ENV" | sed 's/^export //' | sort | tr '\n' ' ')" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   docker buildx build apps/web -f apps/web/Dockerfile.production \
     --platform linux/amd64,linux/arm64 --provenance=false \
+    --secret "id=public_env,src=$PUBLIC_ENV" \
     --build-arg "NEXT_PUBLIC_SITE_URL=$SITE" \
     --build-arg "NEXT_PUBLIC_API_BASE_URL=https://$API/api/v1" \
     --build-arg "NEXT_PUBLIC_WS_BASE_URL=wss://$API" \
