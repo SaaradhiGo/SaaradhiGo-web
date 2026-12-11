@@ -15,6 +15,16 @@ describe('admin.saaradhigo.com (20 Nov)', () => {
     expect(adminHostDecision('ADMIN.saaradhigo.com:443', '/ride', '?d=1')).toEqual({ kind: 'redirect', to: 'https://www.saaradhigo.com/ride?d=1' });
   });
 
+  it('treats the admin host of every environment as the console (10 Dec)', () => {
+    expect(adminHostDecision('admin.qa.saaradhigo.com', '/', '')).toEqual({ kind: 'redirect', to: '/ops' });
+    expect(adminHostDecision('admin.saaradhigo.in', '/', '')).toEqual({ kind: 'redirect', to: '/ops' });
+    expect(adminHostDecision('admin.qa.saaradhigo.com', '/ops/live', '')).toEqual({ kind: 'next' });
+    expect(adminHostDecision('admin.qa.saaradhigo.com', '/privacy', '')).toEqual({ kind: 'redirect', to: 'https://www.qa.saaradhigo.com/privacy' });
+    expect(adminHostDecision('admin.saaradhigo.in', '/privacy', '')).toEqual({ kind: 'redirect', to: 'https://www.saaradhigo.in/privacy' });
+    expect(adminHostDecision('admin.example.com', '/', '')).toBeNull();
+    expect(adminHostDecision('admin.saaradhigo.com.evil.io', '/', '')).toBeNull();
+  });
+
   it('leaves every other host to the area routing', () => {
     expect(adminHostDecision('www.saaradhigo.com', '/', '')).toBeNull();
     expect(adminHostDecision(null, '/ops', '')).toBeNull();
