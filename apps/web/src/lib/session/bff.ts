@@ -19,6 +19,7 @@
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE } from './cookie';
+import { MARKET_COOKIE, MARKET_HEADER, apiBaseFor, parseMarket } from './markets';
 
 export type Principal = 'rider' | 'staff';
 
@@ -71,17 +72,23 @@ export function clearSession(res: NextResponse, who: Principal) {
   res.cookies.set(c.at, '', base);
   res.cookies.set(c.rt, '', base);
   res.cookies.set(c.marker, '', { path: '/', maxAge: 0 });
+  // The market (API host) chosen at sign-in goes with the session.
+  if (who === 'rider') res.cookies.set(MARKET_COOKIE, '', { ...base, sameSite: 'lax' });
+}
+
+function setMarket(res: NextResponse, market: string) {
+  res.cookies.set(MARKET_COOKIE, market, { httpOnly: true, secure: secure(), sameSite: 'lax', path: '/api', maxAge: REFRESH_MAX_AGE });
 }
 
 /** One renewal per refresh token at a time: renewal rotates it, so a second would be refused. */
 const renewing = new Map<string, Promise<{ access: string; refresh: string | null } | null>>();
 
-export function renew(refresh: string) {
+export function renew(refresh: string, base: string = API()) {
   const live = renewing.get(refresh);
   if (live) return live;
   const p = (async () => {
     try {
-      const r = await fetch(`${API()}/auth/refresh/`, {
+      const r = await fetch(`${base}/auth/refresh/`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ refresh_token: refresh }), cache: 'no-store',
       });
@@ -162,6 +169,10 @@ export async function proxy(req: NextRequest, who: Principal): Promise<NextRespo
   }
   const c = COOKIES[who];
   const anonymous = NO_SESSION.test(path);
+  // Riders: a sign-in names its market in a header; later calls use the cookie set at sign-in.
+  const picked = who === 'rider' ? parseMarket(anonymous ? req.headers.get(MARKET_HEADER) : null) : null;
+  const market = picked ?? (who === 'rider' ? parseMarket(req.cookies.get(MARKET_COOKIE)?.value) : null);
+  const base = await apiBaseFor(market);
   let access = anonymous ? null : req.cookies.get(c.at)?.value || null;
   let refresh = anonymous ? null : req.cookies.get(c.rt)?.value || null;
   let renewed: { access: string; refresh: string | null } | null = null;
@@ -169,7 +180,7 @@ export async function proxy(req: NextRequest, who: Principal): Promise<NextRespo
 
   const tryRenew = async () => {
     if (!refresh) { if (access) { ended = true; access = null; } return false; }
-    const got = await renew(refresh);
+    const got = await renew(refresh, base);
     if (!got) { ended = true; access = null; refresh = null; return false; }
     renewed = got;
     access = got.access;
@@ -204,7 +215,7 @@ export async function proxy(req: NextRequest, who: Principal): Promise<NextRespo
     // 25 Nov: which session this browser is (My security). The refresh token's id only, never the token.
     const jti = refresh ? tokenId(refresh) : null;
     if (jti) headers['X-SG-Session'] = jti;
-    return fetch(API() + path, { method: req.method, headers, body, cache: 'no-store', redirect: 'manual' });
+    return fetch(base + path, { method: req.method, headers, body, cache: 'no-store', redirect: 'manual' });
   };
 
   let sentAuthed = Boolean(access);
@@ -235,7 +246,10 @@ export async function proxy(req: NextRequest, who: Principal): Promise<NextRespo
   }
   res.headers.set('Cache-Control', 'no-store');
 
-  if (login) setSession(res, who, login.access, login.refresh);
+  if (login) {
+    setSession(res, who, login.access, login.refresh);
+    if (picked) setMarket(res, picked);
+  }
   else if (isLogout || ended) {
     clearSession(res, who);
     if (ended) {

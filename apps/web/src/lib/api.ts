@@ -186,6 +186,14 @@ export async function signOutRider(): Promise<void> {
   }
 }
 
+/** The country picked on the sign-in form; the server then calls that market's API host (Phase 3). */
+let signInMarket: 'IN' | 'US' | null = null;
+export function setSignInMarket(code: string | null | undefined) {
+  const c = (code ?? '').toUpperCase();
+  signInMarket = c === 'IN' || c === 'US' ? c : null;
+}
+export const signInMarketPicked = () => signInMarket;
+
 /** One call through this site's server as `who`; tells the page when the session has ended. */
 export async function bffFetch(
   who: Who,
@@ -208,6 +216,7 @@ export async function bffFetch(
       'x-sg-path': path,
       // Maps cost (9 Nov): the backend counts each Google call against the surface that asked.
       'x-sg-surface': 'rider_web',
+      ...(who === 'rider' && signInMarket ? { 'x-sg-market': signInMarket } : {}),
       ...(type ? { 'Content-Type': type } : {}),
     },
     body,

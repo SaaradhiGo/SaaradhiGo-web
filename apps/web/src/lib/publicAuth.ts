@@ -27,7 +27,7 @@
 // site's server (lib/session/bff.ts); page script never sees them and nothing is written to
 // localStorage or sessionStorage but the account's display copy (name, role).
 
-import { ApiError, RIDER_SESSION, accountMemory, publicApi, forgetRideDrafts, signOutRider, signedIn } from './api';
+import { ApiError, RIDER_SESSION, accountMemory, publicApi, signInMarketPicked, forgetRideDrafts, signOutRider, signedIn } from './api';
 
 export const RIDER_TOKEN_KEY = 'saaradhi_rider_access_token';
 export const RIDER_REFRESH_KEY = 'saaradhi_rider_refresh_token';
@@ -380,7 +380,7 @@ export async function sendPublicOtp(phone: string, role: PublicRole) {
   return publicApi.post<{ message?: string }>('/auth/otp/', {
     phone_number: normalisePhone(phone),
     role,
-  }, null);
+  }, signInMarketPicked() ? RIDER_SESSION : null);
 }
 
 export async function verifyPublicOtp(
