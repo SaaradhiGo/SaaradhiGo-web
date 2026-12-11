@@ -21,6 +21,8 @@ describe('admin.saaradhigo.com (20 Nov)', () => {
     expect(adminHostDecision('admin.qa.saaradhigo.com', '/ops/live', '')).toEqual({ kind: 'next' });
     expect(adminHostDecision('admin.qa.saaradhigo.com', '/privacy', '')).toEqual({ kind: 'redirect', to: 'https://www.qa.saaradhigo.com/privacy' });
     expect(adminHostDecision('admin.saaradhigo.in', '/privacy', '')).toEqual({ kind: 'redirect', to: 'https://www.saaradhigo.in/privacy' });
+    expect(adminHostDecision('admin.qa.saaradhigo.com', '/safety-ops/incidents/14', '')).toEqual({ kind: 'redirect', to: '/ops/safety-ops/incidents/14' });
+    expect(adminHostDecision('admin.saaradhigo.com', '/live-ops', '?city=HYD')).toEqual({ kind: 'redirect', to: '/ops/live-ops?city=HYD' });
     expect(adminHostDecision('admin.example.com', '/', '')).toBeNull();
     expect(adminHostDecision('admin.saaradhigo.com.evil.io', '/', '')).toBeNull();
   });
