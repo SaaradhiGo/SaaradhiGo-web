@@ -10,6 +10,7 @@ import { useTr } from '@/i18n/website';
 import { nationalLooksValid, toE164 } from '@/lib/markets';
 import { safeReturnTo } from '@/lib/returnTo';
 import { areaToken } from '@/lib/area/api';
+import { setSignInMarket } from '@/lib/api';
 import {
   PublicRole,
   isUnverified,
@@ -77,6 +78,8 @@ export default function SignInForm({ role }: { role: PublicRole }) {
   }, [markets, country]);
 
   const market = markets?.countries.find((m) => m.code === country);
+  // Only a mobile sign-in names a country; email accounts stay on this site's API.
+  useEffect(() => { setSignInMarket(mode === 'phone' ? country : null); return () => setSignInMarket(null); }, [mode, country]);
   const phone = toE164(market, national);
   // Whether THIS number can be sent a code here, not merely whether the
   // feature exists.

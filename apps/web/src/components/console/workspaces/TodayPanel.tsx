@@ -28,6 +28,8 @@ export type TodayCountry = {
   code: string; name: string; currency: string; requests: number; completed: number;
   completion_rate: number | null; sos_open: number; payouts_waiting: number;
   payouts_waiting_minor: number | null; revenue_minor: number | null; live_cities: number;
+  /** Phase 3: a country run from another deployment links to its own console; `unavailable` means it did not answer. */
+  remote?: boolean; admin?: string | null; unavailable?: boolean;
 };
 export type TodayPayload = {
   generated_at: string; refresh: string; countries: TodayCountry[]; cities: TodayCity[];
@@ -53,6 +55,12 @@ export function useToday() {
 }
 
 function n(v: number) { return v.toLocaleString('en-IN'); }
+/** A missing figure reads as a dash, never as zero. */
+function num(v: number | null | undefined) { return v === null || v === undefined ? '\u2014' : n(v); }
+/** Only an https saaradhigo console address is linked. */
+function safeAdmin(u: string | null | undefined): string | null {
+  try { const x = new URL(u ?? ''); return x.protocol === 'https:' && /(^|\.)saaradhigo\.(com|in)$/.test(x.hostname) ? x.href : null; } catch { return null; }
+}
 
 export function CountryTiles({ countries, onOpen, range }: { countries: TodayCountry[]; onOpen: (code: string) => void; range?: Range | null }) {
   // One country shows its tile only for a chosen range: today's figures are on the page already.
@@ -61,7 +69,22 @@ export function CountryTiles({ countries, onOpen, range }: { countries: TodayCou
   const whenFor = (code: string) => (range ? (range.from === range.to ? day(range.from, code) : `${day(range.from, code)} to ${day(range.to, code)}`) : 'today, local time');
   return (
     <section className="ops-today__countries" aria-label="All countries">
-      {countries.map((c) => (
+      {countries.map((c) => c.unavailable ? (
+        <div key={c.code} className="ops-today__country ops-today__country--off" role="group" aria-label={`${c.name} unavailable`}>
+          <span className="ops-today__country-head"><b>{c.name}</b><span className="muted">Unavailable</span></span>
+        </div>
+      ) : c.remote && safeAdmin(c.admin) ? (
+        <a key={c.code} className="ops-today__country" href={safeAdmin(c.admin)!} target="_blank" rel="noopener noreferrer"
+          aria-label={`Open ${c.code} console`}>
+          <span className="ops-today__country-head"><b>{c.name}</b><span className="muted">{c.currency}</span></span>
+          <dl className="ops-today__facts">
+            <div><dt>Requests</dt><dd className="sg-num">{num(c.requests)}</dd></div>
+            <div><dt>Completed</dt><dd className="sg-num">{num(c.completed)}</dd></div>
+            <div><dt>Revenue</dt><dd className="sg-num">{c.revenue_minor == null ? '\u2014' : formatWhole(c.revenue_minor, c.currency)}</dd></div>
+          </dl>
+          <span className="ops-today__remote">Open {c.code} console (new tab)</span>
+        </a>
+      ) : (
         <button key={c.code} type="button" className="ops-today__country" onClick={() => onOpen(c.code)}
           aria-label={`Open ${c.name}`}>
           <span className="ops-today__country-head"><b>{c.name}</b><span className="muted">{c.currency} · {whenFor(c.code)}</span></span>

@@ -11,6 +11,7 @@ import {
 } from '@/lib/session/cookie';
 import { AREA_COOKIE } from '@/lib/session/routing';
 import { COOKIES, clearSession } from '@/lib/session/bff';
+import { MARKET_COOKIE, apiBaseFor, parseMarket } from '@/lib/session/markets';
 
 /**
  * Turns the rider/driver session into the signed role cookie the middleware
@@ -22,8 +23,6 @@ import { COOKIES, clearSession } from '@/lib/session/bff';
  * The role is never taken from the request: the backend is asked who the
  * token belongs to, and only its answer is signed.
  */
-const API = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1';
-
 type Profile = { id?: number | string; role?: string | null; roles?: string[] | null; country?: string | null };
 
 /** 13 Nov: the account's market, which the footer and legal pages fall back to (lib/legal.ts). */
@@ -58,7 +57,8 @@ export async function POST(req: NextRequest) {
   const token = sent || req.cookies.get(COOKIES.rider.at)?.value;
   if (!token) return NextResponse.json({ error: 'NO_TOKEN' }, { status: 400 });
 
-  const res = await fetch(`${API}/auth/profile/`, {
+  const api = await apiBaseFor(parseMarket(req.cookies.get(MARKET_COOKIE)?.value));
+  const res = await fetch(`${api}/auth/profile/`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
     cache: 'no-store',
   }).catch(() => null);

@@ -50,3 +50,30 @@ describe('Today (22 Nov)', () => {
     expect(screen.queryByRole('button', { name: /Open India/ })).toBeNull();
   });
 });
+
+describe('Today, countries run elsewhere (Phase 3)', () => {
+  afterEach(cleanup);
+  const us = base.countries[1];
+  const withUs = (over: object) => ({ ...base, countries: [base.countries[0], { ...us, ...over }] });
+
+  it('a remote tile links to its console in a new tab and a null money field is a dash', () => {
+    render(<TodayPanel data={withUs({ remote: true, admin: 'https://admin.saaradhigo.com/ops', revenue_minor: null, payouts_waiting_minor: null })} onOpenCountry={() => undefined} />);
+    const a = screen.getByRole('link', { name: 'Open US console' });
+    expect(a.getAttribute('href')).toBe('https://admin.saaradhigo.com/ops');
+    expect(a.getAttribute('target')).toBe('_blank');
+    expect(a.textContent).toContain('—');
+    expect(a.textContent).not.toContain('$0');
+  });
+
+  it('a remote tile with a foreign admin host is not linked', () => {
+    render(<TodayPanel data={withUs({ remote: true, admin: 'https://evil.example/ops' })} onOpenCountry={() => undefined} />);
+    expect(screen.queryByRole('link', { name: 'Open US console' })).toBeNull();
+  });
+
+  it('an unavailable tile shows the name and Unavailable, no numbers', () => {
+    render(<TodayPanel data={withUs({ remote: true, unavailable: true, admin: 'https://admin.saaradhigo.com/ops', requests: 0, revenue_minor: null })} onOpenCountry={() => undefined} />);
+    const t = screen.getByRole('group', { name: 'United States unavailable' });
+    expect(t.textContent).toContain('Unavailable');
+    expect(t.textContent).not.toMatch(/\d|\$/);
+  });
+});
