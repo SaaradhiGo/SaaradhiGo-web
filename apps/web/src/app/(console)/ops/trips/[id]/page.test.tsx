@@ -18,7 +18,7 @@ vi.mock('@/lib/adminScope', async (importActual) => {
   const actual = await importActual<typeof import('@/lib/adminScope')>();
   const access = {
     id: 1, email: 'ops@example.test', full_name: 'Ops', is_superuser: false, is_break_glass: false,
-    permissions: ['trip.read', 'driver.read', 'support.read', 'support.reply', 'safety.read'], roles: [], scopes: [], access_model: 'scoped',
+    permissions: ['trip.read', 'driver.read', 'support.read', 'support.reply', 'safety.read', 'fleet.read'], roles: [], scopes: [], access_model: 'scoped',
   };
   return { ...actual, useAdminAccess: () => access, getCachedAccess: () => access };
 });
@@ -47,6 +47,30 @@ describe('trip record page', () => {
     await waitFor(() => expect(screen.getByText('Where are you')).toBeTruthy());
     fireEvent.click(screen.getByRole('tab', { name: 'History' }));
     expect(screen.getByText(/checked/)).toBeTruthy();
+  });
+
+  it('shows the fleet shift and owner when the trip ran in a fleet car', async () => {
+    const fleet = { shift_id: 9, shift_status: 'active', planned_start: '2026-01-01T04:00:00Z', planned_end: '2026-01-01T12:00:00Z', fleet_owner_id: 4, fleet_owner_name: 'Rao Cabs', plate: 'TS09AB1234' };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: 'success', data: { ...DETAIL, fleet } }) })));
+    render(<Page />);
+    await screen.findByText('HYD-261116-K7Q4');
+    expect(screen.getByRole('link', { name: /Handover record/ }).getAttribute('href')).toBe('/ops/fleet/shifts/9');
+    expect(screen.getByRole('link', { name: 'Rao Cabs' }).getAttribute('href')).toBe('/ops/fleet/owners/4');
+  });
+
+  it('has no fleet panel for a driver-owned car', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: 'success', data: { ...DETAIL, fleet: null } }) })));
+    render(<Page />);
+    await screen.findByText('HYD-261116-K7Q4');
+    expect(screen.queryByText('Fleet car')).toBeNull();
+  });
+
+  it('writes vehicle document dates as day, month, year', async () => {
+    const vehicle = { id: 1, type: 'sedan', brand: 'Toyota', model: 'Etios', color: 'White', vehicle_number: 'TS09AB1234', insurance_expiry: '2027-11-30', permit_expiry: null, fitness_expiry: null, puc_expiry: null };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: 'success', data: { ...DETAIL, vehicle } }) })));
+    render(<Page />);
+    await screen.findByText('HYD-261116-K7Q4');
+    expect(screen.getByText('30 Nov 2027')).toBeTruthy();
   });
 
   it('lists the calls: who called whom and for how long', async () => {

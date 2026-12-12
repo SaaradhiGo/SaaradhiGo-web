@@ -57,6 +57,18 @@ export function Route({ className }: Props) {
   );
 }
 
+/** Fleet: a car from the side. */
+export function Car({ className }: Props) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 16v-3l2-5h12l2 5v3" />
+      <path d="M3 16h18v2H3z" />
+      <circle cx="7.5" cy="18" r="1.5" />
+      <circle cx="16.5" cy="18" r="1.5" />
+    </svg>
+  );
+}
+
 /** Drivers: people. */
 export function Users({ className }: Props) {
   return (

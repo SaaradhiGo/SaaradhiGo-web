@@ -2,7 +2,7 @@ import { AdminAccess, canAny } from '@/lib/adminScope';
 import { PAGE_NEEDS } from '@/lib/consoleLinks';
 import type { NavGroup, NavItem } from '@/components/console/Sidebar';
 import {
-  BarChart, Check, Cog, Flag, Gauge, Lock, Gift, LifeBuoy, MapPin, Megaphone, Percent, Radar, Route, Shield, Siren, TrendUp, UserRound, Users, Wallet,
+  BarChart, Car, Check, Cog, Flag, Gauge, Lock, Gift, LifeBuoy, MapPin, Megaphone, Percent, Radar, Route, Shield, Siren, TrendUp, UserRound, Users, Wallet,
 } from '@/components/console/icons';
 
 /**
@@ -42,6 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'People',
     items: [
       { href: '/ops/drivers', label: 'Drivers', Icon: Users, need: PAGE_NEEDS.drivers },
+      { href: '/ops/fleet', label: 'Fleet', Icon: Car, need: PAGE_NEEDS.fleet },
       // The KYC review queue (board E); its count is the queue's own, so the badge matches the page.
       { href: '/ops/kyc', label: 'Onboarding and KYC', Icon: Shield, need: PAGE_NEEDS.drivers, countKey: 'drivers' },
       { href: '/ops/riders', label: 'Riders', Icon: UserRound, need: PAGE_NEEDS.riders },

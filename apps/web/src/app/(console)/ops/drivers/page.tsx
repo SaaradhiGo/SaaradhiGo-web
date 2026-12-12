@@ -29,7 +29,7 @@ import {
   ActionNotice, MoreFilters, RecordFacts, RecordFailed, RecordLoading, RecordSection, chipTone,
 } from '@/components/console/kit/ListBits';
 import { Drawer, Fact, Facts, Skeleton } from '@/components/console/ui';
-import { marketDate } from '@/lib/consoleTime';
+import { docDate } from '@/lib/area/format';
 import { DocExpiry } from '@/components/console/DocExpiry';
 import { classWord } from '@/lib/pricingWords';
 import { plural } from '@/lib/plural';
@@ -510,7 +510,7 @@ function DriverRecord({ row, queue, onClose, onChanged }: {
                 ))}
                 <RecordFacts rows={[
                   ['Vehicle', data.vehicles.filter((v) => v.is_active_vehicle).map((v) => [v.type ? classWord(v.type) : null, v.vehicle_number].filter(Boolean).join(' · ')).join(', ') || 'None active'],
-                  ['Licence expiry', data.license_expiry ? marketDate(data.license_expiry, (data.home_city?.code ?? 'IN').split('-')[0]) : 'Not set'],
+                  ['Licence expiry', data.license_expiry ? docDate(data.license_expiry) : 'Not set'],
                   ['Joined', when(data.joined_at)],
                   ['Account active', data.user.is_active ? 'Yes' : 'No'],
                   queue && row.waiting_seconds != null ? ['Waiting for review', waitingLabel(row.waiting_seconds)] : null,

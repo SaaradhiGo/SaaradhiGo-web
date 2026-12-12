@@ -25,7 +25,7 @@ import { AdminAccess, canAny, canAt } from '@/lib/adminScope';
 export type Page =
   | 'dashboard' | 'trips' | 'drivers' | 'riders' | 'support' | 'supportInbox'
   | 'withdrawals' | 'finance' | 'safety' | 'safetyConfig' | 'zones' | 'pricing' | 'liveops'
-  | 'notifications' | 'promotions' | 'fraud' | 'reports' | 'platform' | 'approvals' | 'staff' | 'dataRequests';
+  | 'notifications' | 'promotions' | 'fraud' | 'reports' | 'platform' | 'approvals' | 'staff' | 'dataRequests' | 'fleet';
 
 export const PAGE_NEEDS: Record<Page, readonly string[]> = {
   // The Command Centre opens for `report.read` too: Marketing keeps it with
@@ -37,6 +37,8 @@ export const PAGE_NEEDS: Record<Page, readonly string[]> = {
   approvals: ['approval.check', 'finance.payout', 'pricing.write', 'promo.write', 'zone.write', 'platform.settings'],
   trips: ['trip.read'],
   drivers: ['driver.read'],
+  // Fleet cars, shifts and handovers (L5): `fleet.read`; changing anything needs `fleet.manage`.
+  fleet: ['fleet.read'],
   riders: ['rider.read'],
   support: ['support.read'],
   supportInbox: ['support.read'],

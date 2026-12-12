@@ -36,6 +36,8 @@ import {
   TileGrid,
 } from '@/components/console/ui';
 import { plural } from '@/lib/plural';
+import { docDate } from '@/lib/area/format';
+import { SHIFT_WORD } from '@/lib/fleet';
 
 /**
  * One trip, as the answer to a question.
@@ -73,6 +75,11 @@ type TripDetail = {
     color: string | null; vehicle_number: string | null;
     insurance_expiry: string | null; permit_expiry: string | null;
     fitness_expiry: string | null; puc_expiry: string | null;
+  } | null;
+  /** Null for a driver-owned car; otherwise the fleet shift this trip ran in. */
+  fleet?: {
+    shift_id: number; shift_status: string; planned_start: string | null; planned_end: string | null;
+    fleet_owner_id: number; fleet_owner_name: string; plate: string;
   } | null;
   fare: {
     estimated_fare: string | null; final_fare: string | null;
@@ -381,13 +388,26 @@ export default function TripDetailPage() {
                 <Fact label="Registration">{data.vehicle.vehicle_number ?? '—'}</Fact>
                 <Fact label="Make">{[data.vehicle.brand, data.vehicle.model, data.vehicle.color].filter(Boolean).join(' · ') || '—'}</Fact>
                 <Fact label="Category">{data.vehicle.type ?? '—'}</Fact>
-                <Fact label="Insurance">{data.vehicle.insurance_expiry ?? '—'}</Fact>
-                <Fact label="Permit">{data.vehicle.permit_expiry ?? '—'}</Fact>
-                <Fact label="Fitness">{data.vehicle.fitness_expiry ?? '—'}</Fact>
-                <Fact label="PUC">{data.vehicle.puc_expiry ?? '—'}</Fact>
+                <Fact label="Insurance">{docDate(data.vehicle.insurance_expiry)}</Fact>
+                <Fact label="Permit">{docDate(data.vehicle.permit_expiry)}</Fact>
+                <Fact label="Fitness">{docDate(data.vehicle.fitness_expiry)}</Fact>
+                <Fact label="PUC">{docDate(data.vehicle.puc_expiry)}</Fact>
               </Facts>
             ) : <Empty title="No vehicle recorded" />}
           </Panel>
+          {data.fleet ? (
+            <Panel title="Fleet car">
+              <Facts>
+                <Fact label="Shift">
+                  <PageLink page="fleet" href={`/ops/fleet/shifts/${data.fleet.shift_id}`}>Handover record</PageLink>
+                  {' '}<Pill tone="neutral">{SHIFT_WORD[data.fleet.shift_status] ?? data.fleet.shift_status}</Pill>
+                </Fact>
+                <Fact label="Fleet owner"><PageLink page="fleet" href={`/ops/fleet/owners/${data.fleet.fleet_owner_id}`}>{data.fleet.fleet_owner_name}</PageLink></Fact>
+                <Fact label="Car">{data.fleet.plate}</Fact>
+                <Fact label="Shift window">{data.fleet.planned_start ? `${cityTime(data.fleet.planned_start, cityTz)} to ${cityTime(data.fleet.planned_end, cityTz)}` : '—'}</Fact>
+              </Facts>
+            </Panel>
+          ) : null}
           {data.ratings.length > 0 && (
             <Panel title="Ratings">
               <Facts>
