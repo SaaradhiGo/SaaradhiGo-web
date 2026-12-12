@@ -2942,3 +2942,5 @@ a.ops-today__country { text-decoration: none; }
 .ops-today__country--off { cursor: default; opacity: 0.7; }
 .ops-today__country--off:hover { border-color: var(--ops-hairline); }
 .ops-today__remote { font-size: 14px; color: var(--ink); text-decoration: underline; }
+.ops-today__country--remote { cursor: default; }
+.ops-today__country--remote:hover { border-color: var(--ops-hairline); }

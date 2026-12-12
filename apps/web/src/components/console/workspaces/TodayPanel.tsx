@@ -4,7 +4,8 @@ import { marketDate, stamp } from '@/lib/consoleTime';
 import { todayLocal } from '@/lib/reports';
 import { DatePresets } from '@/components/console/kit/DatePresets';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { readShowNotLaunched } from '@/lib/notLaunched';
 import { api } from '@/lib/api';
 import { withScope } from '@/lib/adminScope';
 import { formatWhole } from '@/lib/trips';
@@ -27,7 +28,7 @@ export type TodayCity = {
 export type TodayCountry = {
   code: string; name: string; currency: string; requests: number; completed: number;
   completion_rate: number | null; sos_open: number; payouts_waiting: number;
-  payouts_waiting_minor: number | null; revenue_minor: number | null; live_cities: number;
+  payouts_waiting_minor: number | null; revenue_minor: number | null; live_cities: number | null;
   /** Phase 3: a country run from another deployment links to its own console; `unavailable` means it did not answer. */
   remote?: boolean; admin?: string | null; unavailable?: boolean;
 };
@@ -62,41 +63,68 @@ function safeAdmin(u: string | null | undefined): string | null {
   try { const x = new URL(u ?? ''); return x.protocol === 'https:' && /(^|\.)saaradhigo\.(com|in)$/.test(x.hostname) ? x.href : null; } catch { return null; }
 }
 
+const noSubscribe = () => () => {};
+
+/** The same figures on every country tile, local or run from another deployment. */
+function CountryFacts({ c, sosHref }: { c: TodayCountry; sosHref?: string | null }) {
+  const sosClass = `sg-num${c.sos_open ? ' ops-text--critical' : ''}`;
+  return (
+    <dl className="ops-today__facts">
+      <div><dt>Requests</dt><dd className="sg-num">{num(c.requests)}</dd></div>
+      <div><dt>Completed</dt><dd className="sg-num">{num(c.completed)}{c.completion_rate != null ? ` · ${c.completion_rate}%` : ''}</dd></div>
+      <div><dt>Open SOS</dt><dd className={sosClass}>{c.sos_open && sosHref
+        ? <a className="ops-text--critical" href={sosHref} target="_blank" rel="noopener noreferrer"
+            aria-label={`${c.sos_open} open SOS in ${c.name}`}>{num(c.sos_open)}</a>
+        : num(c.sos_open)}</dd></div>
+      {c.revenue_minor != null ? <div><dt>Payouts waiting</dt><dd className="sg-num">{num(c.payouts_waiting)}{c.payouts_waiting && c.payouts_waiting_minor != null ? ` · ${formatWhole(c.payouts_waiting_minor, c.currency)}` : ''}</dd></div> : null}
+      {c.revenue_minor != null ? <div><dt>Revenue</dt><dd className="sg-num">{formatWhole(c.revenue_minor, c.currency)}</dd></div> : null}
+    </dl>
+  );
+}
+
 export function CountryTiles({ countries, onOpen, range }: { countries: TodayCountry[]; onOpen: (code: string) => void; range?: Range | null }) {
+  // 11 Dec (owner): a country with no live city (for one run elsewhere: none when last seen) stays
+  // hidden unless "Show not launched" is on.
+  const showAll = useSyncExternalStore(noSubscribe, readShowNotLaunched, () => false);
+  const shown = countries.filter((c) => showAll || (c.live_cities ?? 0) > 0);
   // One country shows its tile only for a chosen range: today's figures are on the page already.
-  if (countries.length < 2 && !range) return null;
+  if (shown.length < 2 && !range) return null;
   const day = (iso: string, code: string) => marketDate(iso, code === 'US' ? 'US' : 'IN');
   const whenFor = (code: string) => (range ? (range.from === range.to ? day(range.from, code) : `${day(range.from, code)} to ${day(range.to, code)}`) : 'today, local time');
+  const head = (c: TodayCountry) => (
+    <span className="ops-today__country-head"><b>{c.name}</b><span className="muted">{c.currency} · {whenFor(c.code)}</span></span>
+  );
   return (
     <section className="ops-today__countries" aria-label="All countries">
-      {countries.map((c) => c.unavailable ? (
-        <div key={c.code} className="ops-today__country ops-today__country--off" role="group" aria-label={`${c.name} unavailable`}>
-          <span className="ops-today__country-head"><b>{c.name}</b><span className="muted">Unavailable</span></span>
-        </div>
-      ) : c.remote && safeAdmin(c.admin) ? (
-        <a key={c.code} className="ops-today__country" href={safeAdmin(c.admin)!} target="_blank" rel="noopener noreferrer"
-          aria-label={`Open ${c.code} console`}>
-          <span className="ops-today__country-head"><b>{c.name}</b><span className="muted">{c.currency}</span></span>
-          <dl className="ops-today__facts">
-            <div><dt>Requests</dt><dd className="sg-num">{num(c.requests)}</dd></div>
-            <div><dt>Completed</dt><dd className="sg-num">{num(c.completed)}</dd></div>
-            <div><dt>Revenue</dt><dd className="sg-num">{c.revenue_minor == null ? '\u2014' : formatWhole(c.revenue_minor, c.currency)}</dd></div>
-          </dl>
-          <span className="ops-today__remote">Open {c.code} console (new tab)</span>
-        </a>
-      ) : (
-        <button key={c.code} type="button" className="ops-today__country" onClick={() => onOpen(c.code)}
-          aria-label={`Open ${c.name}`}>
-          <span className="ops-today__country-head"><b>{c.name}</b><span className="muted">{c.currency} · {whenFor(c.code)}</span></span>
-          <dl className="ops-today__facts">
-            <div><dt>Requests</dt><dd className="sg-num">{n(c.requests)}</dd></div>
-            <div><dt>Completed</dt><dd className="sg-num">{n(c.completed)}{c.completion_rate !== null ? ` · ${c.completion_rate}%` : ''}</dd></div>
-            <div><dt>Open SOS</dt><dd className={`sg-num${c.sos_open ? ' ops-text--critical' : ''}`}>{n(c.sos_open)}</dd></div>
-            {c.revenue_minor !== null ? <div><dt>Payouts waiting</dt><dd className="sg-num">{n(c.payouts_waiting)}{c.payouts_waiting ? ` · ${formatWhole(c.payouts_waiting_minor, c.currency)}` : ''}</dd></div> : null}
-            {c.revenue_minor !== null ? <div><dt>Revenue</dt><dd className="sg-num">{formatWhole(c.revenue_minor, c.currency)}</dd></div> : null}
-          </dl>
-        </button>
-      ))}
+      {shown.map((c) => {
+        const admin = c.remote ? safeAdmin(c.admin) : null;
+        if (c.unavailable) {
+          return (
+            <div key={c.code} className="ops-today__country ops-today__country--off" role="group" aria-label={`${c.name} unavailable`}>
+              <span className="ops-today__country-head"><b>{c.name}</b><span className="muted">Unavailable</span></span>
+            </div>
+          );
+        }
+        if (c.remote) {
+          return (
+            <div key={c.code} className="ops-today__country ops-today__country--remote" role="group" aria-label={c.name}>
+              {head(c)}
+              <CountryFacts c={c} sosHref={admin ? new URL('/ops/safety-ops', admin).href : null} />
+              {admin ? (
+                <a className="ops-today__remote" href={admin} target="_blank" rel="noopener noreferrer"
+                  aria-label={`Open ${c.code} console`}>Open {c.code} console (new tab)</a>
+              ) : null}
+            </div>
+          );
+        }
+        return (
+          <button key={c.code} type="button" className="ops-today__country" onClick={() => onOpen(c.code)}
+            aria-label={`Open ${c.name}`}>
+            {head(c)}
+            <CountryFacts c={c} />
+          </button>
+        );
+      })}
     </section>
   );
 }

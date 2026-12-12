@@ -8,7 +8,7 @@ const base: TodayPayload = {
     { code: 'IN', name: 'India', currency: 'INR', requests: 12, completed: 9, completion_rate: 75, sos_open: 1,
       payouts_waiting: 2, payouts_waiting_minor: 100000, revenue_minor: 210000, live_cities: 1 },
     { code: 'US', name: 'United States', currency: 'USD', requests: 0, completed: 0, completion_rate: null, sos_open: 0,
-      payouts_waiting: 0, payouts_waiting_minor: 0, revenue_minor: 0, live_cities: 0 },
+      payouts_waiting: 0, payouts_waiting_minor: 0, revenue_minor: 0, live_cities: 1 },
   ],
   cities: [{
     code: 'IN-TG-HYD', name: 'Hyderabad', country: 'IN', timezone: 'Asia/Kolkata', waiting: 3, drivers_online: 4,
@@ -56,13 +56,52 @@ describe('Today, countries run elsewhere (Phase 3)', () => {
   const us = base.countries[1];
   const withUs = (over: object) => ({ ...base, countries: [base.countries[0], { ...us, ...over }] });
 
-  it('a remote tile links to its console in a new tab and a null money field is a dash', () => {
-    render(<TodayPanel data={withUs({ remote: true, admin: 'https://admin.saaradhigo.com/ops', revenue_minor: null, payouts_waiting_minor: null })} onOpenCountry={() => undefined} />);
+  const remote = { remote: true, admin: 'https://admin.saaradhigo.com', requests: 40, completed: 31,
+    completion_rate: 78, sos_open: 2, payouts_waiting: 3, payouts_waiting_minor: 90000, revenue_minor: 1234500 };
+
+  it('11 Dec: a remote tile shows the same figures as a local one, and links to its console', () => {
+    render(<TodayPanel data={withUs(remote)} onOpenCountry={() => undefined} />);
+    const t = screen.getByRole('group', { name: 'United States' });
+    for (const label of ['Requests', 'Completed', 'Open SOS', 'Payouts waiting', 'Revenue']) expect(t.textContent).toContain(label);
+    expect(t.textContent).toContain('USD · today, local time');
+    expect(t.textContent).toContain('31 · 78%');
+    expect(t.textContent).toContain('$12,345');
     const a = screen.getByRole('link', { name: 'Open US console' });
-    expect(a.getAttribute('href')).toBe('https://admin.saaradhigo.com/ops');
+    expect(a.getAttribute('href')).toBe('https://admin.saaradhigo.com/');
     expect(a.getAttribute('target')).toBe('_blank');
-    expect(a.textContent).toContain('—');
-    expect(a.textContent).not.toContain('$0');
+  });
+
+  it('11 Dec: open SOS on a remote tile is red and links to that country\'s Safety page', () => {
+    render(<TodayPanel data={withUs(remote)} onOpenCountry={() => undefined} />);
+    const sos = screen.getByRole('link', { name: '2 open SOS in United States' });
+    expect(sos.getAttribute('href')).toBe('https://admin.saaradhigo.com/ops/safety-ops');
+    expect(sos.className).toContain('ops-text--critical');
+  });
+
+  it('no open SOS is not a link; no finance access hides money as on a local tile', () => {
+    render(<TodayPanel data={withUs({ ...remote, sos_open: 0, revenue_minor: null, payouts_waiting_minor: null })} onOpenCountry={() => undefined} />);
+    expect(screen.queryByRole('link', { name: /open SOS/ })).toBeNull();
+    const t = screen.getByRole('group', { name: 'United States' });
+    expect(t.textContent).not.toContain('Revenue');
+    expect(t.textContent).not.toContain('$0');
+  });
+
+  it('11 Dec: a country never seen launched is hidden unless "Show not launched" is on', () => {
+    const canada = { ...us, code: 'CA', name: 'Canada', remote: true, unavailable: true, live_cities: null };
+    const data = { ...base, countries: [base.countries[0], { ...us, ...remote }, canada] };
+    render(<TodayPanel data={data} onOpenCountry={() => undefined} />);
+    expect(screen.queryByText('Canada')).toBeNull();
+    cleanup();
+    window.localStorage.setItem('sg.console.showNotLaunched', '1');
+    try {
+      render(<TodayPanel data={data} onOpenCountry={() => undefined} />);
+      expect(screen.getByRole('group', { name: 'Canada unavailable' })).toBeTruthy();
+    } finally { window.localStorage.removeItem('sg.console.showNotLaunched'); }
+  });
+
+  it('a launched country that is down still shows as Unavailable', () => {
+    render(<TodayPanel data={withUs({ remote: true, unavailable: true, admin: 'https://admin.saaradhigo.com', live_cities: 1 })} onOpenCountry={() => undefined} />);
+    expect(screen.getByRole('group', { name: 'United States unavailable' })).toBeTruthy();
   });
 
   it('a remote tile with a foreign admin host is not linked', () => {
@@ -71,7 +110,7 @@ describe('Today, countries run elsewhere (Phase 3)', () => {
   });
 
   it('an unavailable tile shows the name and Unavailable, no numbers', () => {
-    render(<TodayPanel data={withUs({ remote: true, unavailable: true, admin: 'https://admin.saaradhigo.com/ops', requests: 0, revenue_minor: null })} onOpenCountry={() => undefined} />);
+    render(<TodayPanel data={withUs({ remote: true, unavailable: true, admin: 'https://admin.saaradhigo.com/ops', requests: 0, revenue_minor: null, live_cities: 1 })} onOpenCountry={() => undefined} />);
     const t = screen.getByRole('group', { name: 'United States unavailable' });
     expect(t.textContent).toContain('Unavailable');
     expect(t.textContent).not.toMatch(/\d|\$/);
