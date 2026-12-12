@@ -65,6 +65,12 @@ test('KYC document images from R2 are allowed as images only', () => {
   assert.ok(!directive(policy, 'connect-src').includes('https://*.r2.cloudflarestorage.com'));
 });
 
+test('S3 images in Mumbai (documents, driver and handover photos) are allowed as images only', () => {
+  const policy = contentSecurityPolicy({ NEXT_PUBLIC_API_BASE_URL: 'https://api.example.test/api/v1' });
+  assert.ok(directive(policy, 'img-src').includes('https://*.s3.ap-south-1.amazonaws.com'));
+  assert.ok(!directive(policy, 'connect-src').includes('amazonaws.com'));
+});
+
 test('the console is never indexed', async () => {
   const rules = await nextConfig.headers();
   const ops = rules.find((r: { source: string }) => r.source === '/ops/:path*');
