@@ -29,6 +29,14 @@ describe('fleet shortfalls', () => {
     expect(fetchMock.mock.calls.some(([u, i]) => String(u).includes('/shortfalls/3/decide/') && String(i?.body).includes('"decision":"waive"'))).toBe(true);
   });
 
+  it('labels a cleared shortfall in words', async () => {
+    routeFetch({ '/fleet/admin/shortfalls/': SHORTFALLS, '/fleet/admin/owners/': OWNERS });
+    render(<Page />);
+    await screen.findByText('₹500');
+    fireEvent.click(screen.getByRole('button', { name: 'Decided' }));
+    expect(await screen.findByText('Cleared (received in full)')).toBeTruthy();
+  });
+
   it('lists decided ones under Decided', async () => {
     routeFetch({ '/fleet/admin/shortfalls/': SHORTFALLS, '/fleet/admin/owners/': OWNERS });
     render(<Page />);

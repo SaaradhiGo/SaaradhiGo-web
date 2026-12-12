@@ -50,7 +50,7 @@ export default function FleetShortfallsPage() {
     { key: 'shift', label: 'Shift', render: (s) => <Link href={`/ops/fleet/shifts/${s.shift_id}`}>Handover record</Link> },
     { key: 'owner', label: 'Owner', render: (s) => ownerName(owners.rows?.find((o) => o.id === s.fleet_owner_id)) },
     { key: 'amt', label: 'Short by', num: true, sortValue: (s) => s.amount_minor, render: (s) => formatMinor(s.amount_minor, s.currency) },
-    { key: 'status', label: 'Status', render: (s) => <StatusChip tone={s.status === 'pending' ? 'caution' : 'neutral'}>{s.status}</StatusChip> },
+    { key: 'status', label: 'Status', render: (s) => <StatusChip tone={s.status === 'pending' ? 'caution' : s.status === 'cleared' ? 'good' : 'neutral'}>{s.status === 'cleared' ? 'Cleared (received in full)' : s.status}</StatusChip> },
     { key: 'apr', label: 'Approval', render: (s) => (s.approval_request_id
       ? <PageLink page="approvals" href={`/ops/approvals?id=${s.approval_request_id}`}>View approval</PageLink> : '—') },
     ...(manage ? [{ key: 'act', label: '', render: (s: FleetShortfall) => (s.status === 'pending' && !s.approval_request_id ? (

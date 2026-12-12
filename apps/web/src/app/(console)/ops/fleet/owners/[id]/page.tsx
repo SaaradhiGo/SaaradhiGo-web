@@ -8,7 +8,7 @@ import { StatusChip } from '@/components/console/kit/StatusChip';
 import { Loaded } from '@/components/console/fleet/parts';
 import { formatMinor } from '@/lib/trips';
 import {
-  APPROVAL_TONE, type FleetEngagement, type FleetOwner, type FleetShift, type FleetShortfall, type FleetVehicle, driverLabel, driverMap, ownerName, useFleetList,
+  APPROVAL_TONE, type FleetEngagement, type FleetOwner, type FleetShift, type FleetShortfall, type FleetVehicle, driverLabel, driverMap, fuelWord, ownerName, useFleetList,
 } from '@/lib/fleet';
 
 /** One owner: the facts, their cars, their drivers' engagements and any cash shortfalls. */
@@ -27,7 +27,7 @@ export default function FleetOwnerPage() {
   const carCols: Column<FleetVehicle>[] = [
     { key: 'plate', label: 'Plate', render: (v) => <span className="sg-num">{v.plate}</span> },
     { key: 'car', label: 'Car', render: (v) => [v.make, v.model].filter(Boolean).join(' ') || '—' },
-    { key: 'fuel', label: 'Fuel', render: (v) => v.fuel_type },
+    { key: 'fuel', label: 'Fuel', render: (v) => fuelWord(v.fuel_type) },
     { key: 'ok', label: 'Approval', render: (v) => <StatusChip tone={APPROVAL_TONE[v.approval_status] ?? 'neutral'}>{v.approval_status}</StatusChip> },
   ];
   const engCols: Column<FleetEngagement>[] = [

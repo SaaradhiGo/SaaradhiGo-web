@@ -30,11 +30,16 @@ export type FleetEngagement = {
   terms: Record<string, unknown>; currency: string; status: string; starts_on: string; ends_on: string | null;
 };
 
+export type CashState = 'none' | 'not_received' | 'received' | 'short';
+export type HandoverCash = {
+  expected_minor: number | null; declared_minor: number | null; received_minor: number | null; state: CashState;
+  pending_shortfall_minor: number | null; received_by: string | null; received_at: string | null; currency: string;
+};
 export type HandoverPhoto = { id: number; kind: string; damage_ref: string | null };
 export type Handover = {
   id: number; kind: 'check_out' | 'check_in' | string; odometer_km: number | null; fuel_percent: number | null;
   battery_percent: number | null; range_km: number | null; damage: unknown;
-  cash_expected_minor: number | null; cash_handed_minor: number | null; currency: string; photos: HandoverPhoto[];
+  cash_expected_minor: number | null; cash_handed_minor: number | null; currency: string; photos: HandoverPhoto[]; cash?: HandoverCash;
 };
 export type FleetShift = {
   id: number; driver_id: number; vehicle_id: number; plate: string; engagement_id: number; status: string;
@@ -45,6 +50,20 @@ export type FleetShift = {
   fleet_owner?: { id: number; name: string } | null;
   cash_collected_minor?: number;
 };
+export type ShiftTrip = { ref: string; status: string; payment_method: string; fare_minor: number | null; completed_at: string | null };
+export type FleetShiftDetail = FleetShift & { trips: ShiftTrip[] };
+export type FleetDriver = {
+  id: number; ref: string; name: string; photo_url: string | null; fleet_owner_id: number; engagement_id: number | null;
+  engagement_type: string | null; engagement_status: string | null; documents: { status: string; licence_expiry: string | null };
+};
+
+export const FUEL_WORD: Record<string, string> = { petrol: 'Petrol', diesel: 'Diesel', cng: 'CNG', electric: 'Electric' };
+export const fuelWord = (f: string | null | undefined) => (f ? (FUEL_WORD[f.toLowerCase()] ?? f.charAt(0).toUpperCase() + f.slice(1)) : '—');
+export const PHOTO_WORD: Record<string, string> = {
+  front: 'Front', back: 'Back', left: 'Left', right: 'Right', interior: 'Interior', odometer: 'Odometer', damage: 'Damage',
+};
+export const photoWord = (k: string) => PHOTO_WORD[k.toLowerCase()] ?? (k.charAt(0).toUpperCase() + k.slice(1));
+
 export type FleetShortfall = {
   id: number; shift_id: number; driver_id: number; fleet_owner_id: number; amount_minor: number;
   currency: string; status: string; approval_request_id: number | null;
@@ -97,6 +116,14 @@ export function shiftDay(iso: string, country: string | undefined): string {
 
 /** The car coming back: the driver's check-in, or the one ops recorded when they closed the shift. */
 /** A driver's name and reference as the shifts list gave them; a driver not on it reads as a word. */
+/** The cash column on the shifts list. */
+export function cashWord(c: HandoverCash | undefined, fmt: (minor: number, cur: string) => string): string {
+  if (!c || c.state === 'none') return '—';
+  if (c.state === 'not_received') return 'Not yet received';
+  if (c.state === 'short') return `Short ${fmt(c.pending_shortfall_minor ?? Math.max((c.expected_minor ?? 0) - (c.received_minor ?? 0), 0), c.currency)}`;
+  return 'Received';
+}
+
 export const driverMap = (shifts: FleetShift[] | null) =>
   new Map((shifts ?? []).flatMap((s) => (s.driver ? [[s.driver_id, s.driver] as const] : [])));
 export const driverLabel = (id: number, drivers: ReturnType<typeof driverMap>) => {

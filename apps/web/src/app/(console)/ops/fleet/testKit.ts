@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 /** Shared by the fleet page tests: an operator who may read and manage fleets, and mocked answers. */
 export const ACCESS = {
   id: 1, email: 'ops@example.test', full_name: 'Ops', is_superuser: false, is_break_glass: false,
-  permissions: ['fleet.read', 'fleet.manage', 'approval.check', 'driver.read'], roles: [], scopes: [], access_model: 'scoped',
+  permissions: ['fleet.read', 'fleet.manage', 'fleet.cash_confirm', 'approval.check', 'driver.read', 'trip.read'], roles: [], scopes: [], access_model: 'scoped',
 };
 
 export const OWNERS = [
@@ -19,6 +19,7 @@ export const ENGAGEMENTS = [
   { id: 5, driver_id: 18, fleet_owner_id: 2, type: 'contractor', version: 1, terms: { rent: 1 }, currency: 'INR', status: 'active', starts_on: '2026-11-30', ends_on: null },
 ];
 const handover = (kind: string, odo: number, battery: number, extra = {}) => ({ id: odo, kind, odometer_km: odo, fuel_percent: null, battery_percent: battery, range_km: 200, damage: null, cash_expected_minor: null, cash_handed_minor: null, currency: 'INR', photos: [], ...extra });
+export const CASH_PENDING = { expected_minor: 150000, declared_minor: 100000, received_minor: null, state: 'not_received', pending_shortfall_minor: 0, received_by: null, received_at: null, currency: 'INR' };
 export const SHIFTS = [
   {
     id: 9, driver_id: 18, vehicle_id: 10, plate: 'TS09EV0001', engagement_id: 5, status: 'closed', planned_start: '2026-12-10T03:30:00Z', planned_end: '2026-12-10T12:30:00Z',
@@ -26,19 +27,27 @@ export const SHIFTS = [
     driver: { id: 18, name: 'Ravi Kumar', ref: 'D-18' }, vehicle: { plate: 'TS09EV0001', make: 'Tata', model: 'Tigor EV', fuel_type: 'electric' }, fleet_owner: { id: 1, name: 'SaaradhiGo Fleet Pvt Ltd' },
     handovers: [
       handover('check_out', 12000, 90, { photos: [{ id: 71, kind: 'front', damage_ref: null }] }),
-      handover('check_in', 12180, 15, { damage: 'Scratch on left door', cash_expected_minor: 150000, cash_handed_minor: 100000, photos: [{ id: 72, kind: 'damage', damage_ref: 'd1' }] }),
+      handover('check_in', 12180, 15, { damage: 'Scratch on left door', cash_expected_minor: 150000, cash_handed_minor: 100000, photos: [{ id: 72, kind: 'damage', damage_ref: 'd1' }], cash: { ...CASH_PENDING } }),
     ],
   },
+];
+export const TRIPS = [{ ref: 'T-881230', status: 'completed', payment_method: 'cash', fare_minor: 45000, completed_at: '2026-12-10T08:00:00Z' }];
+export const DRIVERS = [
+  { id: 18, ref: 'D-18', name: 'Ravi Kumar', photo_url: null, fleet_owner_id: 1, engagement_id: 5, engagement_type: 'contractor', engagement_status: 'active', documents: { status: 'approved', licence_expiry: '2027-11-30' } },
 ];
 export const SHORTFALLS = [
   { id: 3, shift_id: 9, driver_id: 18, fleet_owner_id: 1, amount_minor: 50000, currency: 'INR', status: 'pending', approval_request_id: null },
   { id: 4, shift_id: 8, driver_id: 18, fleet_owner_id: 1, amount_minor: 20000, currency: 'INR', status: 'confirmed', approval_request_id: 12 },
+  { id: 5, shift_id: 7, driver_id: 18, fleet_owner_id: 1, amount_minor: 10000, currency: 'INR', status: 'cleared', approval_request_id: null },
 ];
 
 /** Answers GETs from `data` (matched on the path inside ?to=), records POSTs, replies `post` to them. */
-export function routeFetch(data: Record<string, unknown>, post: unknown = {}) {
+export function routeFetch(data: Record<string, unknown>, post: unknown = {}, postError?: { code: string; message: string }) {
   const fn = vi.fn(async (url: string, init?: RequestInit) => {
     const path = decodeURIComponent(String(url).split('?to=').pop() ?? '').split('?')[0];
+    if (init?.method === 'POST' && postError) {
+      return { ok: false, status: 409, json: async () => ({ status: 'error', error: { code: postError.code, message: postError.message } }) };
+    }
     const body = init?.method === 'POST' ? post : data[path];
     return body === undefined
       ? { ok: false, status: 404, json: async () => ({ status: 'error', error: { message: 'Not found.' } }) }

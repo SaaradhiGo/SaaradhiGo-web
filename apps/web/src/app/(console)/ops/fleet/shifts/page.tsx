@@ -15,11 +15,11 @@ import { ActionNotice, NameRef } from '@/components/console/kit/ListBits';
 import { Field, FormDrawer, Loaded } from '@/components/console/fleet/parts';
 import { formatMinor } from '@/lib/trips';
 import {
-  type FleetEngagement, type FleetOwner, type FleetShift, type FleetVehicle, SHIFT_WORD, driverLabel, driverMap, errorText, handoverOf, ownerName,
+  type FleetEngagement, type FleetOwner, type FleetShift, type FleetVehicle, SHIFT_WORD, driverLabel, driverMap, errorText, cashWord, handoverOf, ownerName,
   shiftDay, shiftTone, useFleetList,
 } from '@/lib/fleet';
 
-type Dialog = { kind: 'plan' } | { kind: 'close'; shift: FleetShift } | { kind: 'cash'; shift: FleetShift } | null;
+type Dialog = { kind: 'plan' } | { kind: 'close'; shift: FleetShift } | null;
 const toMinor = (v: string) => Math.round(Number(v) * 100);
 
 function ShiftsPage() {
@@ -63,14 +63,11 @@ function ShiftsPage() {
         planned_start: new Date(f.start).toISOString(), planned_end: new Date(f.end).toISOString(),
       }), 'Shift planned.');
     }
-    if (dialog.kind === 'close') {
-      const electric = dialog.shift.vehicle?.fuel_type === 'electric';
-      return run(() => api.post(`/fleet/admin/shifts/${dialog.shift.id}/close/`, {
-        odometer_km: Number(f.odometer_km), [electric ? 'battery_percent' : 'fuel_percent']: Number(f.level), reason: f.reason,
-        ...(f.cash ? { cash_expected_minor: toMinor(f.cash) } : {}),
-      }), `Shift ${dialog.shift.id} closed.`);
-    }
-    return run(() => api.post(`/fleet/admin/shifts/${dialog.shift.id}/cash/`, { amount_minor: toMinor(f.cash) }), 'Cash recorded.');
+    const electric = dialog.shift.vehicle?.fuel_type === 'electric';
+    return run(() => api.post(`/fleet/admin/shifts/${dialog.shift.id}/close/`, {
+      odometer_km: Number(f.odometer_km), [electric ? 'battery_percent' : 'fuel_percent']: Number(f.level), reason: f.reason,
+      ...(f.cash ? { cash_expected_minor: toMinor(f.cash) } : {}),
+    }), `Shift ${dialog.shift.id} closed.`);
   };
 
   const columns: Column<FleetShift>[] = [
@@ -79,12 +76,11 @@ function ShiftsPage() {
     { key: 'car', label: 'Car', render: (s) => <>{<span className="sg-num">{s.plate}</span>} {[s.vehicle?.make, s.vehicle?.model].filter(Boolean).join(' ')}</> },
     { key: 'owner', label: 'Owner', render: (s) => s.fleet_owner?.name ?? '—' },
     { key: 'status', label: 'Status', render: (s) => <StatusChip tone={shiftTone(s.status)}>{SHIFT_WORD[s.status] ?? s.status}</StatusChip> },
-    { key: 'cash', label: 'Cash', num: true, render: (s) => { const h = handoverOf(s, 'in'); return h ? `${formatMinor(h.cash_handed_minor ?? 0, h.currency)} of ${formatMinor(h.cash_expected_minor ?? 0, h.currency)}` : '—'; } },
+    { key: 'cash', label: 'Cash', num: true, render: (s) => cashWord(handoverOf(s, 'in')?.cash, formatMinor) },
     { key: 'act', label: '', render: (s) => (
       <span className="ops-form__row">
         <Link href={`/ops/fleet/shifts/${s.id}`}>Handover</Link>
         {manage && s.status === 'active' ? <button type="button" className="sg-btn sg-btn--secondary sg-btn--sm" onClick={() => setDialog({ kind: 'close', shift: s })}>Close</button> : null}
-        {manage && handoverOf(s, 'in') ? <button type="button" className="sg-btn sg-btn--secondary sg-btn--sm" onClick={() => setDialog({ kind: 'cash', shift: s })}>Record cash</button> : null}
       </span>
     ) },
   ];
@@ -128,10 +124,6 @@ function ShiftsPage() {
         </Field>
         <Field id="cs-cash" label="Cash expected (optional)"><input id="cs-cash" className="input" inputMode="decimal" value={f.cash} onChange={(e) => setF({ ...f, cash: e.target.value })} /></Field>
         <Field id="cs-reason" label="Reason"><textarea id="cs-reason" className="input" rows={3} minLength={5} required value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
-      </FormDrawer>
-
-      <FormDrawer open={dialog?.kind === 'cash'} title="Record cash handed over" submit="Record cash" busy={busy} error={problem} onClose={close} onSubmit={submit}>
-        <Field id="rc-amt" label="Amount received"><input id="rc-amt" className="input" inputMode="decimal" required value={f.cash} onChange={(e) => setF({ ...f, cash: e.target.value })} /></Field>
       </FormDrawer>
     </>
   );

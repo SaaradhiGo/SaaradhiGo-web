@@ -378,7 +378,7 @@ export default function TripDetailPage() {
                   {data.driver.approved ? <Pill tone="good">Approved</Pill> : <Pill tone="wait">Unapproved</Pill>}
                 </Fact>
                 <Fact label="Rating">{data.driver.ratings} · {plural(data.driver.total_trips, 'trip')}</Fact>
-                {data.driver.fatigue_lockout_until ? <Fact label="Rest until">{cityTime(data.driver.fatigue_lockout_until, cityTz)}</Fact> : null}
+                {data.driver.fatigue_lockout_until && new Date(data.driver.fatigue_lockout_until).getTime() > Date.now() ? <Fact label="Rest until">{cityTime(data.driver.fatigue_lockout_until, cityTz)}</Fact> : null}
               </Facts>
             ) : <Empty title="No driver assigned" />}
           </Panel>

@@ -1,4 +1,4 @@
-import { AdminAccess, canAny } from '@/lib/adminScope';
+import { AdminAccess, canAny, isPartner } from '@/lib/adminScope';
 import { PAGE_NEEDS } from '@/lib/consoleLinks';
 import type { NavGroup, NavItem } from '@/components/console/Sidebar';
 import {
@@ -99,6 +99,8 @@ export const NAV_GROUPS: NavGroup[] = [
 ];
 
 function holds(access: AdminAccess | null, item: NavItem): boolean {
+  // A fleet partner sees Fleet and nothing else (not even the ungated personal links).
+  if (isPartner(access)) return item.href.startsWith('/ops/fleet') && canAny(access, PAGE_NEEDS.fleet);
   if (!item.need) return true;
   return canAny(access, typeof item.need === 'string' ? [item.need] : item.need);
 }
