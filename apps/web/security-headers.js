@@ -52,7 +52,9 @@ function contentSecurityPolicy(env = process.env) {
     'img-src': ["'self'", 'data:', 'blob:', ...google, 'https://*.google.com',
       'https://*.googleusercontent.com',
       // KYC documents are shown from short-lived signed URLs on Cloudflare R2 (QA storage since 2026-11-03).
-      'https://*.r2.cloudflarestorage.com'],
+      'https://*.r2.cloudflarestorage.com',
+      // Since 11 Dec QA (and India production) store documents, driver photos and handover photos on S3 in Mumbai.
+      'https://*.s3.ap-south-1.amazonaws.com'],
     // The Sentry ingest host, when a DSN is set: load failures are reported there (lib/report.ts).
     'connect-src': ["'self'", api, ws, ...google, 'https://*.google.com', 'https://api.razorpay.com', 'https://lumberjack.razorpay.com', 'https://api.stripe.com',
       originOf((env.NEXT_PUBLIC_SENTRY_DSN || '').replace(/\/\/[^@/]+@/, '//'))].filter(Boolean),
