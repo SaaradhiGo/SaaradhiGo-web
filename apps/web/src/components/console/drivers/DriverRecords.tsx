@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { Pill, Skeleton } from '@/components/console/ui';
+import { docDate } from '@/lib/area/format';
 import { FieldsDrawer, toText, type FieldSpec } from '@/components/console/kit/FieldsDrawer';
 
 /**
@@ -82,7 +83,7 @@ export function DriverRecords({ driverId, may }: { driverId: number; may: boolea
               <span className="ops-doc__text">
                 <b>{i.label} <Pill tone={i.ok ? 'good' : 'bad'}>{i.ok ? 'Meets the requirement' : PROBLEM[i.problem ?? 'missing']}</Pill></b>
                 <span>
-                  {i.expiry ? `Expires ${i.expiry}` : i.hours ? `${i.hours} of ${i.minimum_hours ?? '—'} hours` : 'Nothing recorded'}
+                  {i.expiry ? `Expires ${docDate(i.expiry)}` : i.hours ? `${i.hours} of ${i.minimum_hours ?? '—'} hours` : 'Nothing recorded'}
                   {i.has_document ? ' · document on file' : ''}
                 </span>
               </span>

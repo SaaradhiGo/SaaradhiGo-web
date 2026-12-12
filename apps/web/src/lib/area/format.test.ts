@@ -2,7 +2,7 @@ import { oneLine } from '@/lib/money';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cityTime } from '../trips';
 import {
-  addition, chartDay, clock, dateLabel, dateLocale, dateTime, deduction, fullDate, listWhen, money, rangeLabel, setMarketZone,
+  addition, chartDay, clock, dateLabel, dateLocale, dateTime, deduction, docDate, fullDate, listWhen, money, rangeLabel, setMarketZone,
 } from './format';
 
 const words = { today: 'Today', yesterday: 'Yesterday' };
@@ -121,5 +121,33 @@ describe('dates follow the MARKET, not the site market the visitor picked (15 No
   it('console city times: one format for every market (24 Nov)', () => {
     expect(cityTime(at, BOISE)).toBe('14 Nov 2026, 7:30 PM MST');
     expect(cityTime('2026-11-14T06:00:00Z', IST)).toBe('14 Nov 2026, 11:30 AM IST');
+  });
+});
+
+describe('docDate', () => {
+  it('writes a calendar date as day, short month, year', () => {
+    expect(docDate('2027-11-30')).toBe('30 Nov 2027');
+    expect(docDate('2028-01-05')).toBe('5 Jan 2028');
+    expect(docDate('2027-11-30T23:59:00Z')).toBe('30 Nov 2027');
+  });
+
+  it('does not move a day whatever the machine time zone is', () => {
+    const was = process.env.TZ;
+    try {
+      for (const tz of ['Pacific/Kiritimati', 'Pacific/Pago_Pago', 'America/Boise', 'Asia/Kolkata']) {
+        process.env.TZ = tz;
+        expect(docDate('2027-11-30')).toBe('30 Nov 2027');
+        expect(docDate('2027-01-01')).toBe('1 Jan 2027');
+      }
+    } finally {
+      if (was === undefined) delete process.env.TZ; else process.env.TZ = was;
+    }
+  });
+
+  it('shows a dash for nothing or nonsense', () => {
+    expect(docDate(null)).toBe('—');
+    expect(docDate('')).toBe('—');
+    expect(docDate('2027-13-01')).toBe('—');
+    expect(docDate('soon')).toBe('—');
   });
 });

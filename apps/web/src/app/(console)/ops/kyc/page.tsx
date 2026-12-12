@@ -21,6 +21,7 @@ import { PageHead } from '@/components/console/kit/ListBits';
 import { RecordPanel } from '@/components/console/kit/RecordPanel';
 import { Empty, ErrorState, Skeleton } from '@/components/console/ui';
 import { marketDate } from '@/lib/consoleTime';
+import { docDate } from '@/lib/area/format';
 import { EXPIRY_WARN_DAYS } from '@/components/console/DocExpiry';
 import { classWord } from '@/lib/pricingWords';
 import { plural } from '@/lib/plural';
@@ -635,7 +636,7 @@ function verificationRows(v: Verification | undefined, keys: string[]) {
     const row = v?.checks.find((c) => c.check === key);
     if (!row) return <Check key={key} label={key} value="Not available" chip={CHECK_CHIP.not_connected} />;
     const bits = [
-      row.detail.reason, row.detail.valid_until ? `valid until ${marketDate(row.detail.valid_until)}` : '',
+      row.detail.reason, row.detail.valid_until ? `valid until ${docDate(row.detail.valid_until)}` : '',
       row.detail.score ? `score ${Math.round(row.detail.score * 100)}%` : '',
       row.checked_at ? `checked ${marketDate(row.checked_at)}` : '', row.test_result ? 'test result' : '',
     ].filter(Boolean);
@@ -658,12 +659,12 @@ function ExpiryRow({ iso, today }: { iso: string | null | undefined; today: stri
   const check = expiryCheck(iso, today);
   if (check.state === 'none') return <Check label="Expiry date" value="Not on record" chip={['Not set', 'caution']} />;
   if (check.state === 'expired') {
-    return <Check label="Expiry date" value={`${marketDate(iso)} · ${check.days} day${check.days === 1 ? '' : 's'} ago`} chip={['Expired', 'critical']} />;
+    return <Check label="Expiry date" value={`${docDate(iso)} · ${check.days} day${check.days === 1 ? '' : 's'} ago`} chip={['Expired', 'critical']} />;
   }
   if (check.days <= EXPIRY_WARN_DAYS) {
-    return <Check label="Expiry date" value={`${marketDate(iso)} · expires in ${check.days} day${check.days === 1 ? '' : 's'}`} chip={['Expires soon', 'caution']} />;
+    return <Check label="Expiry date" value={`${docDate(iso)} · expires in ${check.days} day${check.days === 1 ? '' : 's'}`} chip={['Expires soon', 'caution']} />;
   }
-  return <Check label="Expiry date" value={`${marketDate(iso)} · ${check.days} day${check.days === 1 ? '' : 's'} left`} chip={['Valid', 'good']} />;
+  return <Check label="Expiry date" value={`${docDate(iso)} · ${check.days} day${check.days === 1 ? '' : 's'} left`} chip={['Valid', 'good']} />;
 }
 
 function DocumentStage({ doc, view, label, rotation, zoom, onBroken }: {

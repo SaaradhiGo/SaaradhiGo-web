@@ -260,3 +260,16 @@ export function dayMonth(iso: string | null | undefined, locale: string): string
   if (!iso || Number.isNaN(Date.parse(iso))) return '';
   return month3(new Intl.DateTimeFormat(dateLocale(locale), { timeZone: marketZone(), day: 'numeric', month: 'short' }).format(new Date(iso)));
 }
+
+const DOC_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * A document date as "30 Nov 2027", in every market (owner, 2026-12-12). The YYYY-MM-DD is a
+ * calendar date read as text, never through Date, so no time zone can move it a day.
+ */
+export function docDate(value: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
+  const month = m ? DOC_MONTHS[Number(m[2]) - 1] : undefined;
+  if (!m || !month || Number(m[3]) < 1 || Number(m[3]) > 31) return '—';
+  return `${Number(m[3])} ${month} ${m[1]}`;
+}

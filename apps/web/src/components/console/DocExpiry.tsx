@@ -1,6 +1,6 @@
 'use client';
 
-import { marketDate } from '@/lib/consoleTime';
+import { docDate } from '@/lib/area/format';
 import { expiryCheck, localToday } from '@/lib/kycReview';
 import { StatusChip } from '@/components/console/kit/StatusChip';
 
@@ -11,13 +11,13 @@ export const EXPIRY_WARN_DAYS = 30;
  * A document's expiry in the console (13 Nov): "Expires 31/10/2028", amber "expires in N days"
  * within 30 days, red "expired N days ago" after. Nothing when the document has no expiry.
  */
-export function DocExpiry({ iso, country = 'IN', today = localToday() }: {
+export function DocExpiry({ iso, today = localToday() }: {
   iso: string | null | undefined; country?: string; today?: string;
 }) {
   if (!iso) return null;
   const check = expiryCheck(iso, today);
   if (check.state === 'none') return null;
-  const date = marketDate(iso, country);
+  const date = docDate(iso);
   if (check.state === 'expired') {
     return (
       <span className="ops-doc__expiry" data-testid="doc-expiry">

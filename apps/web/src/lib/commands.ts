@@ -48,6 +48,8 @@ const PAGES: PageSpec[] = [
   { page: 'trips', label: 'Stuck trips', href: '/ops/trips?stuck=1', words: ['stuck'] },
   { page: 'drivers', label: 'Drivers', href: '/ops/drivers', words: ['drivers'] },
   { page: 'drivers', label: 'KYC queue', href: '/ops/kyc', words: ['kyc', 'documents', 'onboarding'] },
+  { page: 'fleet', label: 'Fleet', href: '/ops/fleet', words: ['fleet', 'owners', 'shifts', 'handover', 'vehicles', 'cars'] },
+  { page: 'fleet', label: 'Fleet document expiry', href: '/ops/fleet/documents', words: ['expiry', 'insurance', 'permit'] },
   { page: 'riders', label: 'Riders', href: '/ops/riders', words: ['riders', 'customers'] },
   { page: 'support', label: 'Support tickets', href: '/ops/support', words: ['support', 'tickets'] },
   { page: 'withdrawals', label: 'Payouts', href: '/ops/finance/payouts', words: ['payouts', 'withdrawals'] },
