@@ -34,7 +34,7 @@ function Side({ title, at, h, tz, onPhoto }: { title: string; at: string | null;
             <div className="ops-form__row">
               {h.photos.map((p) => (
                 <button key={p.id} type="button" className="sg-btn sg-btn--secondary sg-btn--sm" onClick={() => onPhoto(p.id)}>
-                  {p.kind}{p.damage_ref ? ' (damage)' : ''}
+                  {p.kind}{p.damage_ref && p.kind !== 'damage' ? ' (damage)' : ''}
                 </button>
               ))}
             </div>

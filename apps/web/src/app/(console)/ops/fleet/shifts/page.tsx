@@ -11,7 +11,7 @@ import { Column, DataTable, PageHeader, Panel } from '@/components/console/ui';
 import { PageLink } from '@/components/console/PageLink';
 import { docDate } from '@/lib/area/format';
 import { StatusChip } from '@/components/console/kit/StatusChip';
-import { ActionNotice } from '@/components/console/kit/ListBits';
+import { ActionNotice, NameRef } from '@/components/console/kit/ListBits';
 import { Field, FormDrawer, Loaded } from '@/components/console/fleet/parts';
 import { formatMinor } from '@/lib/trips';
 import {
@@ -75,7 +75,7 @@ function ShiftsPage() {
 
   const columns: Column<FleetShift>[] = [
     { key: 'time', label: 'Planned', sortValue: (s) => s.planned_start, render: (s) => `${clock(s.planned_start, zone(s))} to ${clock(s.planned_end, zone(s))}` },
-    { key: 'driver', label: 'Driver', render: (s) => (s.driver ? <PageLink page="drivers" href={`/ops/drivers/${s.driver.id}`}>{s.driver.name || s.driver.ref} <span className="ops-ref sg-num">{s.driver.ref}</span></PageLink> : 'Driver') },
+    { key: 'driver', label: 'Driver', render: (s) => (s.driver ? <PageLink page="drivers" href={`/ops/drivers/${s.driver.id}`}><NameRef name={s.driver.name || s.driver.ref} refText={s.driver.ref} /></PageLink> : 'Driver') },
     { key: 'car', label: 'Car', render: (s) => <>{<span className="sg-num">{s.plate}</span>} {[s.vehicle?.make, s.vehicle?.model].filter(Boolean).join(' ')}</> },
     { key: 'owner', label: 'Owner', render: (s) => s.fleet_owner?.name ?? '—' },
     { key: 'status', label: 'Status', render: (s) => <StatusChip tone={shiftTone(s.status)}>{SHIFT_WORD[s.status] ?? s.status}</StatusChip> },
