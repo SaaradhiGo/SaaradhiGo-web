@@ -13,7 +13,7 @@ export const OWNERS = [
 const exp = (o: Record<string, string | null>) => ({ insurance_expiry: null, permit_expiry: null, fitness_expiry: null, puc_expiry: null, registration_expiry: null, ...o });
 export const VEHICLES = [
   { id: 10, plate: 'TS09EV0001', vehicle_type: 'sedan', make: 'Tata', model: 'Tigor EV', colour: 'White', fuel_type: 'electric', battery_kwh: '26.0', rated_range_km: 315, approval_status: 'pending', status: 'active', fleet_owner_id: 1, expiries: exp({ insurance_expiry: '2020-01-05', permit_expiry: '2027-11-30' }) },
-  { id: 11, plate: 'TS09AB1234', vehicle_type: 'suv', make: 'Toyota', model: 'Innova', colour: 'Grey', fuel_type: 'diesel', battery_kwh: null, rated_range_km: null, approval_status: 'approved', status: 'active', fleet_owner_id: 2, expiries: exp({ puc_expiry: '2099-03-01' }) },
+  { id: 11, plate: 'TS10XY7788', vehicle_type: 'suv', make: 'Toyota', model: 'Innova', colour: 'Grey', fuel_type: 'diesel', battery_kwh: null, rated_range_km: null, approval_status: 'approved', status: 'active', fleet_owner_id: 2, expiries: exp({ puc_expiry: '2099-03-01' }) },
 ];
 export const ENGAGEMENTS = [
   { id: 5, driver_id: 18, fleet_owner_id: 2, type: 'contractor', version: 1, terms: { rent: 1 }, currency: 'INR', status: 'active', starts_on: '2026-11-30', ends_on: null },

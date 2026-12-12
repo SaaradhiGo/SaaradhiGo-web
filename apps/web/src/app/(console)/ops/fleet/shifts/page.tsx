@@ -92,13 +92,11 @@ function ShiftsPage() {
   return (
     <>
       <PageHeader title="Shifts" subtitle="Who has which car on the chosen day."
-        actions={(
-          <>
-            <label className="ops-form__label" htmlFor="shift-day">Day</label>
-            <input id="shift-day" type="date" className="input" value={day} onChange={(e) => e.target.value && router.replace(`/ops/fleet/shifts?day=${e.target.value}`)} />
-            {manage ? <button type="button" className="sg-btn sg-btn--primary sg-btn--sm" onClick={() => setDialog({ kind: 'plan' })}>Plan a shift</button> : null}
-          </>
-        )} />
+        actions={manage ? <button type="button" className="sg-btn sg-btn--primary sg-btn--sm" onClick={() => setDialog({ kind: 'plan' })}>Plan a shift</button> : null} />
+      <div className="ops-form__row mb-4">
+        <label className="ops-form__label" htmlFor="shift-day">Day</label>
+        <input id="shift-day" type="date" className="input" style={{ width: 'auto' }} value={day} onChange={(e) => e.target.value && router.replace(`/ops/fleet/shifts?day=${e.target.value}`)} />
+      </div>
       <ActionNotice notice={notice ? { text: notice, kind: 'done' } : null} onDismiss={() => setNotice(null)} />
       <Panel flush>
         <Loaded rows={shifts.rows ? rows : null} error={shifts.error} onRetry={shifts.reload} empty={{ title: 'No shifts on this day', detail: 'Pick another day, or plan a shift.' }}>

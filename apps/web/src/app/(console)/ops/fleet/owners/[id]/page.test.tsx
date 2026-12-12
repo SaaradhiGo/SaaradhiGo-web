@@ -22,7 +22,7 @@ describe('fleet owner profile', () => {
     routeFetch({ '/fleet/admin/owners/': OWNERS, '/fleet/admin/vehicles/': VEHICLES, '/fleet/admin/engagements/': ENGAGEMENTS, '/fleet/admin/shortfalls/': SHORTFALLS });
     render(<Page />);
     expect(await screen.findByRole('heading', { name: 'Rao Cabs' })).toBeTruthy();
-    expect(await screen.findByText('TS09AB1234')).toBeTruthy();
+    expect(await screen.findByText('TS10XY7788')).toBeTruthy();
     expect(screen.getByText('Cars (1)')).toBeTruthy();
     expect(screen.getByText('Engagements (1)')).toBeTruthy();
   });
