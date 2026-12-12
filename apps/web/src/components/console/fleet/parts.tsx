@@ -11,6 +11,7 @@ import { docState } from '@/lib/fleet';
 const TABS = [
   { href: '/ops/fleet', label: 'Owners' },
   { href: '/ops/fleet/vehicles', label: 'Vehicles' },
+  { href: '/ops/fleet/drivers', label: 'Drivers' },
   { href: '/ops/fleet/engagements', label: 'Engagements' },
   { href: '/ops/fleet/shifts', label: 'Shifts' },
   { href: '/ops/fleet/documents', label: 'Document expiry' },

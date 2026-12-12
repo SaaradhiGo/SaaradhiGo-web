@@ -1,4 +1,4 @@
-import type { AdminAccess } from '@/lib/adminScope';
+import { type AdminAccess, isPartner } from '@/lib/adminScope';
 import { canOpen } from '@/lib/consoleLinks';
 
 /**
@@ -24,6 +24,7 @@ const ORDER: Array<{ roles: string[]; href: string; page: Parameters<typeof canO
 
 export function landingFor(access: AdminAccess | null): string {
   if (!access) return '/ops/settings/security';
+  if (isPartner(access)) return '/ops/fleet';
   const held = new Set((access.roles ?? []).map((r) => r.role));
   if (access.is_superuser) held.add('super_admin');
   for (const step of ORDER) {

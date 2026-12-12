@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Page from './page';
 import { ACCESS, ENGAGEMENTS, OWNERS, SHIFTS, SHORTFALLS, VEHICLES, routeFetch } from '../testKit';
@@ -12,9 +12,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/link', () => ({
   default: function LinkStub({ href, children, ...rest }: React.ComponentProps<'a'> & { href: string }) { return <a href={href} {...rest}>{children}</a>; },
 }));
-vi.mock('@/lib/adminScope', async (importActual) => ({ ...(await importActual<typeof import('@/lib/adminScope')>()), useAdminAccess: () => ACCESS, getCachedAccess: () => ACCESS }));
+const held = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock('@/lib/adminScope', async (importActual) => ({ ...(await importActual<typeof import('@/lib/adminScope')>()), useAdminAccess: () => held.current, getCachedAccess: () => held.current }));
 
-beforeEach(() => { document.cookie = 'sg-staff-in=1; path=/'; });
+beforeEach(() => { held.current = ACCESS; document.cookie = 'sg-staff-in=1; path=/'; });
 afterEach(() => cleanup());
 
 describe('fleet shifts', () => {
@@ -26,12 +27,19 @@ describe('fleet shifts', () => {
     expect(screen.getByText('Ravi Kumar', { exact: false })).toBeTruthy();
   });
 
-  it('records cash handed over for a checked-in shift', async () => {
-    const fetchMock = routeFetch({ '/fleet/admin/shifts/': SHIFTS, '/fleet/admin/owners/': OWNERS, '/fleet/admin/vehicles/': VEHICLES, '/fleet/admin/engagements/': ENGAGEMENTS }, SHIFTS[0]);
+  it('shows the cash column in words, and no write buttons without fleet.manage', async () => {
+    routeFetch({ '/fleet/admin/shifts/': SHIFTS, '/fleet/admin/owners/': OWNERS, '/fleet/admin/vehicles/': VEHICLES, '/fleet/admin/engagements/': ENGAGEMENTS });
     render(<Page />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Record cash' }));
-    fireEvent.change(screen.getByLabelText('Amount received'), { target: { value: '500' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Record cash' }).at(-1)!);
-    await waitFor(() => expect(fetchMock.mock.calls.some(([u, i]) => String(u).includes('/shifts/9/cash/') && String(i?.body).includes('"amount_minor":50000'))).toBe(true));
+    expect(await screen.findByText('Not yet received')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Record cash' })).toBeNull();
+  });
+
+  it('hides Plan a shift and Close from a read-only user', async () => {
+    held.current = { ...ACCESS, permissions: ['fleet.read'] };
+    routeFetch({ '/fleet/admin/shifts/': [{ ...SHIFTS[0], status: 'active' }], '/fleet/admin/owners/': OWNERS, '/fleet/admin/vehicles/': VEHICLES, '/fleet/admin/engagements/': ENGAGEMENTS });
+    render(<Page />);
+    await screen.findByRole('link', { name: 'Handover' });
+    expect(screen.queryByRole('button', { name: 'Plan a shift' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
 });

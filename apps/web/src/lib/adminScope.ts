@@ -51,6 +51,8 @@ export type AdminAccess = {
   is_superuser: boolean;
   is_break_glass: boolean;
   permissions: string[];
+  /** Non-empty = a fleet partner's own user: the console shows Fleet and nothing else. */
+  fleet_owners?: { id: number; name: string }[];
   roles: {
     role: string;
     role_name: string;
@@ -211,6 +213,12 @@ export function can(access: AdminAccess | null, permission: string): boolean {
   if (!access) return false;
   return access.permissions.includes(permission);
 }
+
+/** A fleet partner's own user (the server sends the owners they belong to). */
+export function partnerOf(access: AdminAccess | null): { id: number; name: string }[] {
+  return access?.fleet_owners ?? [];
+}
+export const isPartner = (access: AdminAccess | null) => partnerOf(access).length > 0;
 
 /** Does the operator hold ANY of these? (A page that two capabilities open.) */
 export function canAny(access: AdminAccess | null, permissions: readonly string[]): boolean {

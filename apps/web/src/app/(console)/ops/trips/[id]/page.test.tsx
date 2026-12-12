@@ -111,6 +111,19 @@ describe('trip record page', () => {
     const post = fetchMock.mock.calls.find(([u, i]) => String(u).includes('/ticket/') && i?.method === 'POST');
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ for: 'rider', issue_type: 'lost_item', priority: 'normal', description: 'Left a bag in the car' });
   });
+
+  it('shows Rest until only while the lockout is in the future', async () => {
+    const driver = (until: string) => ({ driver_id: 3, phone_number: null, full_name: 'Ravi', status: 'offline', approved: true, ratings: '4.9', total_trips: 9, license_expiry: null, fatigue_lockout_until: until });
+    const serve = (until: string) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: 'success', data: { ...DETAIL, driver: driver(until) } }) })));
+    serve('2020-01-01T00:00:00Z');
+    const past = render(<Page />);
+    await screen.findByText('Ravi');
+    expect(screen.queryByText('Rest until')).toBeNull();
+    past.unmount();
+    serve('2999-01-01T00:00:00Z');
+    render(<Page />);
+    expect(await screen.findByText('Rest until')).toBeTruthy();
+  });
 });
 
 beforeEach(() => {

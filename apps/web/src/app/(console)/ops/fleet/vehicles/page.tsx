@@ -8,7 +8,7 @@ import { StatusChip } from '@/components/console/kit/StatusChip';
 import { ActionNotice } from '@/components/console/kit/ListBits';
 import { DocDateCell, Field, FormDrawer, Loaded } from '@/components/console/fleet/parts';
 import {
-  APPROVAL_TONE, DOC_KEYS, DOC_LABEL, type FleetOwner, type FleetVehicle, docState, errorText, ownerName, useFleetList,
+  APPROVAL_TONE, DOC_KEYS, DOC_LABEL, type FleetOwner, type FleetVehicle, docState, errorText, fuelWord, ownerName, useFleetList,
 } from '@/lib/fleet';
 
 const worst = (v: FleetVehicle) => DOC_KEYS.map((k) => docState(v.expiries[k])).filter(Boolean)
@@ -62,7 +62,7 @@ export default function FleetVehiclesPage() {
     { key: 'plate', label: 'Plate', sortValue: (v) => v.plate, render: (v) => <span className="sg-num">{v.plate}</span> },
     { key: 'car', label: 'Car', render: (v) => [v.make, v.model].filter(Boolean).join(' ') || '—' },
     { key: 'owner', label: 'Owner', render: (v) => owner(v.fleet_owner_id) },
-    { key: 'fuel', label: 'Fuel', render: (v) => v.fuel_type },
+    { key: 'fuel', label: 'Fuel', render: (v) => fuelWord(v.fuel_type) },
     { key: 'ok', label: 'Approval', render: (v) => <StatusChip tone={APPROVAL_TONE[v.approval_status] ?? 'neutral'}>{v.approval_status}</StatusChip> },
     { key: 'docs', label: 'Documents', sortValue: (v) => worst(v)?.days ?? 99999, render: (v) => { const w = worst(v); return w ? <StatusChip tone={w.tone}>{w.word}</StatusChip> : 'None recorded'; } },
     { key: 'status', label: 'Status', render: (v) => v.status },
@@ -93,7 +93,7 @@ export default function FleetVehiclesPage() {
               <Fact label="Car">{[sel.make, sel.model, sel.colour].filter(Boolean).join(' · ') || '—'}</Fact>
               <Fact label="Owner">{owner(sel.fleet_owner_id)}</Fact>
               <Fact label="Class">{sel.vehicle_type}</Fact>
-              <Fact label="Fuel">{sel.fuel_type}{sel.battery_kwh ? ` · ${sel.battery_kwh} kWh` : ''}{sel.rated_range_km ? ` · ${sel.rated_range_km} km range` : ''}</Fact>
+              <Fact label="Fuel">{fuelWord(sel.fuel_type)}{sel.battery_kwh ? ` · ${sel.battery_kwh} kWh` : ''}{sel.rated_range_km ? ` · ${sel.rated_range_km} km range` : ''}</Fact>
               <Fact label="Approval"><StatusChip tone={APPROVAL_TONE[sel.approval_status] ?? 'neutral'}>{sel.approval_status}</StatusChip></Fact>
             </Facts>
             <h3 className="mt-4">Documents</h3>
@@ -125,7 +125,7 @@ export default function FleetVehiclesPage() {
         ))}
         <Field id="av-fuel" label="Fuel">
           <select id="av-fuel" className="ops-select" value={f.fuel_type} onChange={(e) => setF({ ...f, fuel_type: e.target.value })}>
-            {['petrol', 'diesel', 'cng', 'electric'].map((x) => <option key={x} value={x}>{x}</option>)}
+            {['petrol', 'diesel', 'cng', 'electric'].map((x) => <option key={x} value={x}>{fuelWord(x)}</option>)}
           </select>
         </Field>
         {f.fuel_type === 'electric' ? (

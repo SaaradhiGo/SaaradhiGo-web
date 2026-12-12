@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { OperatorUser } from '@/lib/api';
-import { AdminAccess } from '@/lib/adminScope';
+import { AdminAccess, partnerOf } from '@/lib/adminScope';
 import { canOpen } from '@/lib/consoleLinks';
 import type { Theme } from '@/lib/consolePrefs';
 import { Freshness } from '@/components/console/shell/Freshness';
@@ -47,6 +47,7 @@ export function TopBar({
     <header className="ops__top">
       <GlobalSearch access={access} />
       <div className="ops__top-right">
+        {partnerOf(access).length ? <span className="ops__top-env">Partner: {partnerOf(access).map((o) => o.name).join(', ')}</span> : null}
         <SuperAdminChip access={access} />
         <Freshness />
         <span className="ops__top-env"><EnvBadge /></span>
