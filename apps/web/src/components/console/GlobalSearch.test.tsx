@@ -300,3 +300,33 @@ describe('keyboard', () => {
     expect(screen.getByRole('option', { name: /^Ravi K\./ })).toBeTruthy();
   });
 });
+
+describe('phone gate and more results (AUDIT 18.8)', () => {
+  const reply = (data: Record<string, unknown>): Reply => ({ status: 200, body: { status: 'success', data } });
+
+  it('explains a phone search refused for want of search.phone, instead of "nothing matches"', async () => {
+    const refused = reply({ kind: 'phone', results: [], phone_search_status: 'not_permitted', next_offset: null });
+    stubFetch({ trips: refused, drivers: refused, riders: refused, vehicles: okEmpty });
+    render(<GlobalSearch access={null} />);
+
+    type('+91 98765 43210');
+    await act(settle);
+
+    expect(await screen.findByTestId('search-phone-refused')).toBeTruthy();
+    expect(screen.queryByText(/Nothing matches/)).toBeNull();
+  });
+
+  it('titles a trip by its reference and says when a group has more', async () => {
+    stubFetch({
+      trips: reply({ kind: 'ref', results: [{ ...tripHit, ref: 'HYD-261116-K7Q4' }], next_offset: 6 }),
+      drivers: okEmpty, riders: okEmpty, vehicles: okEmpty,
+    });
+    render(<GlobalSearch access={null} />);
+
+    type('HYD-261116');
+    await act(settle);
+
+    expect(await screen.findByRole('option', { name: /^Trip HYD-261116-K7Q4/ })).toBeTruthy();
+    expect(screen.getByText(/More trips match/)).toBeTruthy();
+  });
+});

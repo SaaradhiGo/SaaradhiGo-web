@@ -318,6 +318,7 @@
 }
 .ops-search-msg--quiet { color: var(--ops-ink-4); }
 .ops-search-msg--error { color: var(--danger); padding-top: 6px; padding-bottom: 6px; }
+.ops-search-group__more { padding: 4px 10px 6px; font: 400 14px/1.4 var(--font-sans); color: var(--ops-ink-4); }
 .ops-search-msg__hint { display: block; margin-top: 4px; font-size: 14px; color: var(--ops-ink-4); }
 .ops-search-foot {
   display: flex; gap: 14px; align-items: center;
@@ -2944,3 +2945,12 @@ a.ops-today__country { text-decoration: none; }
 .ops-today__remote { font-size: 14px; color: var(--ink); text-decoration: underline; }
 .ops-today__country--remote { cursor: default; }
 .ops-today__country--remote:hover { border-color: var(--ops-hairline); }
+/* AUDIT 18.8: search works on a phone too. Under 900px the box takes its own full-width row
+   under the bar (it was hidden there), at the 44px touch height. */
+@media (max-width: 900px) {
+  .ops__top { flex-wrap: wrap; height: auto; row-gap: 8px; padding-block: 8px; }
+  .ops__top > .ops__search { display: flex; order: 3; flex: 1 1 100%; max-width: none; }
+  .ops__top > .ops__search input { height: 44px; font-size: 16px; }
+  .ops__top > .ops__search kbd { display: none; }
+  .ops-search-pop { min-width: 0; }
+}

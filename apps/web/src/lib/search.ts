@@ -13,6 +13,12 @@
  * does not have -- so it is hidden, and if every group is hidden the box
  * says so once.
  *
+ * PHONE SEARCH NEEDS `search.phone` (AUDIT 18.8). Without it the server still
+ * searches the rest of the term and answers `phone_search_status: 'not_permitted'`
+ * (or `'full_number_required'` for part of a number without `pii.view`);
+ * the box says so once rather than showing an unexplained "nothing found".
+ * Each group shows its first page; `next_offset` means there is more.
+ *
  * WHAT COMES BACK IS ALREADY SAFE TO SHOW. Phones arrive masked for every
  * caller; names arrive masked unless the operator holds `pii.view`. The
  * console renders them as returned and never reconstructs anything.
@@ -20,13 +26,13 @@
 import { ApiError, api } from '@/lib/api';
 import { AdminAccess, can, withScope } from '@/lib/adminScope';
 
-export type SearchKind = 'number' | 'phone' | 'plate' | 'name' | 'unsupported';
+export type SearchKind = 'number' | 'phone' | 'plate' | 'name' | 'ref' | 'unsupported';
 export type GroupKey = 'trips' | 'drivers' | 'riders' | 'vehicles';
 
 export type Person = { id: number; full_name: string; phone: string };
 
 export type TripHit = {
-  type: 'trip'; id: number; status: string; city_code: string | null;
+  type: 'trip'; id: number; ref?: string; status: string; city_code: string | null;
   requested_at: string | null; rider: Person | null; driver: Person | null;
 };
 export type DriverHit = {
@@ -43,7 +49,11 @@ export type VehicleHit = {
 };
 export type Hit = TripHit | DriverHit | RiderHit | VehicleHit;
 
-export type SearchResponse = { kind: SearchKind; results: Hit[] };
+export type PhoneNote = 'not_permitted' | 'full_number_required';
+export type SearchResponse = {
+  kind: SearchKind; results: Hit[];
+  next_offset?: number | null; phone_search_status?: 'allowed' | PhoneNote;
+};
 
 export const GROUPS: { key: GroupKey; label: string; path: string; need: string }[] = [
   { key: 'trips', label: 'Trips', path: '/search/admin/trips/', need: 'trip.read' },
@@ -71,7 +81,10 @@ export function searchPath(group: GroupKey, q: string, limit = PER_GROUP): strin
 }
 
 export type GroupStatus = 'ok' | 'forbidden' | 'error' | 'loading';
-export type GroupState = { status: GroupStatus; hits: Hit[]; kind?: SearchKind; error?: string };
+export type GroupState = {
+  status: GroupStatus; hits: Hit[]; kind?: SearchKind; error?: string;
+  more?: boolean; phoneNote?: PhoneNote;
+};
 export type SearchState = Record<GroupKey, GroupState>;
 
 export const EMPTY_STATE: SearchState = {
@@ -104,7 +117,13 @@ export function groupResponses(
     const r = settled[key];
     if (r === 'skipped') out[key] = { status: 'forbidden', hits: [] };
     else if (r.status === 'fulfilled') {
-      out[key] = { status: 'ok', hits: Array.isArray(r.value?.results) ? r.value.results : [], kind: r.value?.kind };
+      out[key] = {
+        status: 'ok', hits: Array.isArray(r.value?.results) ? r.value.results : [], kind: r.value?.kind,
+        // Set only when true, so an older server's answer reads exactly as before.
+        ...(typeof r.value?.next_offset === 'number' ? { more: true } : {}),
+        ...(r.value?.phone_search_status && r.value.phone_search_status !== 'allowed'
+          ? { phoneNote: r.value.phone_search_status } : {}),
+      };
     } else out[key] = groupStateFromError(r.reason);
   }
   return out;
@@ -132,6 +151,25 @@ export function visibleGroups(state: SearchState) {
 export function allForbidden(state: SearchState): boolean {
   return visibleGroups(state).length === 0;
 }
+
+/** True when any group searched without the phone part because `search.phone` is not held. */
+export function phoneRefused(state: SearchState): boolean {
+  return phoneNotice(state) !== null;
+}
+
+/** What to tell the operator about the phone part of the term, or null. */
+export function phoneNotice(state: SearchState): string | null {
+  const notes = GROUPS.map((g) => (state[g.key].status === 'ok' ? state[g.key].phoneNote : undefined));
+  if (notes.includes('not_permitted')) return PHONE_REFUSED_MESSAGE;
+  if (notes.includes('full_number_required')) return PHONE_FULL_NUMBER_MESSAGE;
+  return null;
+}
+
+export const PHONE_FULL_NUMBER_MESSAGE =
+  'To search by phone number, type the whole number (all 10 digits).';
+
+export const PHONE_REFUSED_MESSAGE =
+  'Your role cannot search by phone number. Ask an admin for phone search, or search by trip reference, plate or name.';
 
 export function isLoading(state: SearchState): boolean {
   return GROUPS.some((g) => state[g.key].status === 'loading');
@@ -186,7 +224,7 @@ export function describeHit(hit: Hit): Described {
   switch (hit.type) {
     case 'trip':
       return {
-        title: `Trip #${hit.id}`,
+        title: hit.ref ? `Trip ${hit.ref}` : `Trip #${hit.id}`,
         meta: [hit.status.replace(/_/g, ' '), hit.city_code].filter(Boolean).join(' · '),
         detail: [person(hit.rider, 'Rider'), person(hit.driver, 'Driver')].filter(Boolean).join(' — '),
       };
@@ -223,8 +261,11 @@ export function summarize(state: SearchState, q: string): string {
   const groups = visibleGroups(state).filter((g) => state[g.key].hits.length > 0);
   const total = groups.reduce((n, g) => n + state[g.key].hits.length, 0);
   const errors = visibleGroups(state).filter((g) => state[g.key].status === 'error');
-  if (total === 0 && errors.length === 0) return `No results for ${q.trim()}`;
+  if (total === 0 && errors.length === 0) {
+    return phoneNotice(state) ?? `No results for ${q.trim()}`;
+  }
   const parts = groups.map((g) => `${state[g.key].hits.length} ${g.label.toLowerCase()}`);
   const err = errors.length ? `; ${errors.map((g) => g.label.toLowerCase()).join(', ')} could not be searched` : '';
-  return `${total} result${total === 1 ? '' : 's'}: ${parts.join(', ')}${err}`;
+  const note = phoneNotice(state);
+  return `${total} result${total === 1 ? '' : 's'}: ${parts.join(', ')}${err}${note ? `. ${note}` : ''}`;
 }
