@@ -171,8 +171,8 @@ describe('trip references, paging and the phone gate (AUDIT 18.8)', () => {
 
   it('reads next_offset as more, and phone_search as refused', () => {
     const state = groupResponses({
-      trips: ok({ kind: 'phone', results: [], phone_search: 'not_permitted' }),
-      drivers: ok({ kind: 'phone', results: [driver], next_offset: 6, phone_search: 'allowed' }),
+      trips: ok({ kind: 'phone', results: [], phone_search_status: 'not_permitted' }),
+      drivers: ok({ kind: 'phone', results: [driver], next_offset: 6, phone_search_status: 'allowed' }),
       riders: 'skipped', vehicles: ok({ kind: 'phone', results: [] }),
     });
     expect(state.drivers.more).toBe(true);
@@ -181,7 +181,7 @@ describe('trip references, paging and the phone gate (AUDIT 18.8)', () => {
   });
 
   it('says why a phone found no one when pii.view is missing', () => {
-    const refused = { kind: 'phone', results: [], phone_search: 'not_permitted' };
+    const refused = { kind: 'phone', results: [], phone_search_status: 'not_permitted' };
     const state = groupResponses({ trips: ok(refused), drivers: ok(refused), riders: ok(refused), vehicles: ok({ kind: 'phone', results: [] }) });
     expect(summarize(state, '98765 43210')).toBe(PHONE_REFUSED_MESSAGE);
   });

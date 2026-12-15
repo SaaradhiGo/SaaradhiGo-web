@@ -14,7 +14,7 @@
  * says so once.
  *
  * PHONE SEARCH NEEDS `pii.view` (AUDIT 18.8). Without it the server still
- * searches the rest of the term and answers `phone_search: 'not_permitted'`;
+ * searches the rest of the term and answers `phone_search_status: 'not_permitted'`;
  * the box says so once rather than showing an unexplained "nothing found".
  * Each group shows its first page; `next_offset` means there is more.
  *
@@ -50,7 +50,7 @@ export type Hit = TripHit | DriverHit | RiderHit | VehicleHit;
 
 export type SearchResponse = {
   kind: SearchKind; results: Hit[];
-  next_offset?: number | null; phone_search?: 'allowed' | 'not_permitted';
+  next_offset?: number | null; phone_search_status?: 'allowed' | 'not_permitted';
 };
 
 export const GROUPS: { key: GroupKey; label: string; path: string; need: string }[] = [
@@ -119,7 +119,7 @@ export function groupResponses(
         status: 'ok', hits: Array.isArray(r.value?.results) ? r.value.results : [], kind: r.value?.kind,
         // Set only when true, so an older server's answer reads exactly as before.
         ...(typeof r.value?.next_offset === 'number' ? { more: true } : {}),
-        ...(r.value?.phone_search === 'not_permitted' ? { phoneRefused: true } : {}),
+        ...(r.value?.phone_search_status === 'not_permitted' ? { phoneRefused: true } : {}),
       };
     } else out[key] = groupStateFromError(r.reason);
   }
