@@ -304,7 +304,7 @@ describe('keyboard', () => {
 describe('phone gate and more results (AUDIT 18.8)', () => {
   const reply = (data: Record<string, unknown>): Reply => ({ status: 200, body: { status: 'success', data } });
 
-  it('explains a phone search refused for want of pii.view, instead of "nothing matches"', async () => {
+  it('explains a phone search refused for want of search.phone, instead of "nothing matches"', async () => {
     const refused = reply({ kind: 'phone', results: [], phone_search_status: 'not_permitted', next_offset: null });
     stubFetch({ trips: refused, drivers: refused, riders: refused, vehicles: okEmpty });
     render(<GlobalSearch access={null} />);

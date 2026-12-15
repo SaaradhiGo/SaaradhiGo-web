@@ -180,7 +180,7 @@ describe('trip references, paging and the phone gate (AUDIT 18.8)', () => {
     expect(phoneRefused(state)).toBe(true);
   });
 
-  it('says why a phone found no one when pii.view is missing', () => {
+  it('says why a phone found no one when search.phone is missing', () => {
     const refused = { kind: 'phone', results: [], phone_search_status: 'not_permitted' };
     const state = groupResponses({ trips: ok(refused), drivers: ok(refused), riders: ok(refused), vehicles: ok({ kind: 'phone', results: [] }) });
     expect(summarize(state, '98765 43210')).toBe(PHONE_REFUSED_MESSAGE);

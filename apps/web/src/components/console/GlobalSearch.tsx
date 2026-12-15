@@ -29,7 +29,7 @@ import {
  * to a screen reader otherwise.
  *
  * Each group shows its first page; when the server has more it says so and
- * asks for a narrower term. A phone term without `pii.view` says why it
+ * asks for a narrower term. A phone term without `search.phone` says why it
  * found no one (AUDIT 18.8).
  *
  * Trips, drivers and riders open their own pages. There is no vehicle page

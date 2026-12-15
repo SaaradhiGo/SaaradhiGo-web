@@ -13,7 +13,7 @@
  * does not have -- so it is hidden, and if every group is hidden the box
  * says so once.
  *
- * PHONE SEARCH NEEDS `pii.view` (AUDIT 18.8). Without it the server still
+ * PHONE SEARCH NEEDS `search.phone` (AUDIT 18.8). Without it the server still
  * searches the rest of the term and answers `phone_search_status: 'not_permitted'`;
  * the box says so once rather than showing an unexplained "nothing found".
  * Each group shows its first page; `next_offset` means there is more.
@@ -149,13 +149,13 @@ export function allForbidden(state: SearchState): boolean {
   return visibleGroups(state).length === 0;
 }
 
-/** True when any group searched without the phone part because `pii.view` is not held. */
+/** True when any group searched without the phone part because `search.phone` is not held. */
 export function phoneRefused(state: SearchState): boolean {
   return GROUPS.some((g) => state[g.key].status === 'ok' && state[g.key].phoneRefused === true);
 }
 
 export const PHONE_REFUSED_MESSAGE =
-  'Searching by phone number needs permission to view personal data. Ask an admin, or search by trip reference, plate or name.';
+  'Your role cannot search by phone number. Ask an admin for phone search, or search by trip reference, plate or name.';
 
 export function isLoading(state: SearchState): boolean {
   return GROUPS.some((g) => state[g.key].status === 'loading');
