@@ -8,7 +8,7 @@ import { ApiError } from '@/lib/api';
 import {
   DriverHit, GROUPS, Hit, RiderHit, TripHit, VehicleHit, allForbidden, describeHit,
   flattenOptions, groupResponses, groupStateFromError, hrefFor, isUsableTerm,
-  PHONE_REFUSED_MESSAGE, moveActive, phoneRefused, searchPath, summarize,
+  PHONE_FULL_NUMBER_MESSAGE, PHONE_REFUSED_MESSAGE, moveActive, phoneRefused, searchPath, summarize,
 } from './search';
 
 const trip: TripHit = {
@@ -184,5 +184,33 @@ describe('trip references, paging and the phone gate (AUDIT 18.8)', () => {
     const refused = { kind: 'phone', results: [], phone_search_status: 'not_permitted' };
     const state = groupResponses({ trips: ok(refused), drivers: ok(refused), riders: ok(refused), vehicles: ok({ kind: 'phone', results: [] }) });
     expect(summarize(state, '98765 43210')).toBe(PHONE_REFUSED_MESSAGE);
+  });
+});
+
+describe('phone notices (review 15 Dec)', () => {
+  const ok = (value: unknown) => ({ status: 'fulfilled', value }) as PromiseFulfilledResult<never>;
+
+  it('asks for the whole number when only part of one was typed', () => {
+    const partial = { kind: 'phone', results: [], phone_search_status: 'full_number_required' };
+    const state = groupResponses({ trips: ok(partial), drivers: ok(partial), riders: ok(partial), vehicles: ok({ kind: 'phone', results: [] }) });
+    expect(summarize(state, '+91 98765')).toBe(PHONE_FULL_NUMBER_MESSAGE);
+  });
+
+  it('announces a refusal to screen readers even when other groups found something', () => {
+    const state = groupResponses({
+      trips: ok({ kind: 'number', results: [trip], phone_search_status: 'not_permitted' }),
+      drivers: ok({ kind: 'number', results: [], phone_search_status: 'not_permitted' }),
+      riders: 'skipped', vehicles: ok({ kind: 'number', results: [] }),
+    });
+    expect(summarize(state, '9876543210')).toBe(`1 result: 1 trips. ${PHONE_REFUSED_MESSAGE}`);
+  });
+
+  it('says nothing about phones for a trip id the server did not treat as a phone', () => {
+    const state = groupResponses({
+      trips: ok({ kind: 'number', results: [trip], phone_search_status: 'allowed' }),
+      drivers: ok({ kind: 'number', results: [] }), riders: 'skipped', vehicles: ok({ kind: 'number', results: [] }),
+    });
+    expect(phoneRefused(state)).toBe(false);
+    expect(summarize(state, '42')).toBe('1 result: 1 trips');
   });
 });

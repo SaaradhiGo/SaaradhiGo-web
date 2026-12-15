@@ -6,8 +6,8 @@ import type { AdminAccess } from '@/lib/adminScope';
 import { Search } from '@/components/console/icons';
 import { commandsFor } from '@/lib/commands';
 import {
-  DEBOUNCE_MS, EMPTY_STATE, PHONE_REFUSED_MESSAGE, SearchState, allForbidden, describeHit,
-  flattenOptions, isLoading, isUsableTerm, moveActive, phoneRefused, runSearch, summarize,
+  DEBOUNCE_MS, EMPTY_STATE, SearchState, allForbidden, describeHit,
+  flattenOptions, isLoading, isUsableTerm, moveActive, phoneNotice, phoneRefused, runSearch, summarize,
   visibleGroups,
 } from '@/lib/search';
 
@@ -237,7 +237,7 @@ export function GlobalSearch({ access }: { access: AdminAccess | null }) {
             <>
               {phoneRefused(state) && (
                 <p className="ops-search-msg ops-search-msg--quiet" data-testid="search-phone-refused">
-                  {PHONE_REFUSED_MESSAGE}
+                  {phoneNotice(state)}
                 </p>
               )}
               {options.length > 0 && (
