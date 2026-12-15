@@ -155,12 +155,14 @@ export function privacy(c: Ctx): Doc {
     'Cloud hosting and storage, mapping and error-reporting providers, under contract and only for running the service.',
     'The other person on a trip sees only what the trip needs: a rider sees the driver\'s first name, photo, vehicle and location; a driver sees the rider\'s first name, pickup and destination.',
     'Police or a regulator where the law requires it, or to protect someone in danger.',
+    india ? 'For drivers in Telangana: the Telangana Gig Workers Welfare Board, as the Telangana Platform-Based Gig Workers Act, 2026 requires. We send your name, gender, date of birth, mobile number, email, city and state, the last four digits of your Aadhaar and bank account, your bank IFSC, the days and hours you were active, when you joined, your status (for example active or suspended) and our reference number for you, every week and every quarter. Telangana drivers are shown a notice in the driver app that explains this.' : null,
     'We do not sell your personal data, and we do not share mobile numbers with anyone for their marketing.',
   ] };
   const keep: Section = { h: 'How long we keep it', p: [
     'Trip, payment and tax records for as long as the law requires financial records to be kept.',
     'Driver documents while you drive with us, and afterwards for as long as we must keep them.',
     'When you delete your account, your personal data is deleted or anonymised, except what we must keep for the reasons above.',
+    india ? 'Files already sent to the Telangana Gig Workers Welfare Board are a record the law requires: deleting your account does not change them. We keep our copies in encrypted storage and delete them 24 months after the period they cover.' : null,
   ] };
   const security: Section = { h: 'Security', p: [
     'Connections are encrypted. Identity documents are stored privately. Staff access is limited to those who need it, and every privileged action is logged.',
