@@ -8,7 +8,7 @@ import { ApiError } from '@/lib/api';
 import {
   DriverHit, GROUPS, Hit, RiderHit, TripHit, VehicleHit, allForbidden, describeHit,
   flattenOptions, groupResponses, groupStateFromError, hrefFor, isUsableTerm,
-  moveActive, searchPath, summarize,
+  PHONE_REFUSED_MESSAGE, moveActive, phoneRefused, searchPath, summarize,
 } from './search';
 
 const trip: TripHit = {
@@ -158,5 +158,31 @@ describe('summarize', () => {
   it('says when nothing matched', () => {
     const state = groupResponses({ trips: ok([]), drivers: ok([]), riders: ok([]), vehicles: ok([]) });
     expect(summarize(state, 'zzz')).toBe('No results for zzz');
+  });
+});
+
+describe('trip references, paging and the phone gate (AUDIT 18.8)', () => {
+  const ok = (value: unknown) => ({ status: 'fulfilled', value }) as PromiseFulfilledResult<never>;
+
+  it('titles a trip by its reference when the server sends one', () => {
+    expect(describeHit({ ...trip, ref: 'HYD-261116-K7Q4' }).title).toBe('Trip HYD-261116-K7Q4');
+    expect(describeHit(trip).title).toBe('Trip #42');
+  });
+
+  it('reads next_offset as more, and phone_search as refused', () => {
+    const state = groupResponses({
+      trips: ok({ kind: 'phone', results: [], phone_search: 'not_permitted' }),
+      drivers: ok({ kind: 'phone', results: [driver], next_offset: 6, phone_search: 'allowed' }),
+      riders: 'skipped', vehicles: ok({ kind: 'phone', results: [] }),
+    });
+    expect(state.drivers.more).toBe(true);
+    expect(state.trips.more).toBeUndefined();
+    expect(phoneRefused(state)).toBe(true);
+  });
+
+  it('says why a phone found no one when pii.view is missing', () => {
+    const refused = { kind: 'phone', results: [], phone_search: 'not_permitted' };
+    const state = groupResponses({ trips: ok(refused), drivers: ok(refused), riders: ok(refused), vehicles: ok({ kind: 'phone', results: [] }) });
+    expect(summarize(state, '98765 43210')).toBe(PHONE_REFUSED_MESSAGE);
   });
 });

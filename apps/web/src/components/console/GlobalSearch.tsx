@@ -6,8 +6,8 @@ import type { AdminAccess } from '@/lib/adminScope';
 import { Search } from '@/components/console/icons';
 import { commandsFor } from '@/lib/commands';
 import {
-  DEBOUNCE_MS, EMPTY_STATE, SearchState, allForbidden, describeHit,
-  flattenOptions, isLoading, isUsableTerm, moveActive, runSearch, summarize,
+  DEBOUNCE_MS, EMPTY_STATE, PHONE_REFUSED_MESSAGE, SearchState, allForbidden, describeHit,
+  flattenOptions, isLoading, isUsableTerm, moveActive, phoneRefused, runSearch, summarize,
   visibleGroups,
 } from '@/lib/search';
 
@@ -27,6 +27,10 @@ import {
  * "type and press Enter" still works -- and Escape closes it. A live region
  * says what landed, because the list appearing below the field is silent
  * to a screen reader otherwise.
+ *
+ * Each group shows its first page; when the server has more it says so and
+ * asks for a narrower term. A phone term without `pii.view` says why it
+ * found no one (AUDIT 18.8).
  *
  * Trips, drivers and riders open their own pages. There is no vehicle page
  * yet, so a vehicle opens its driver; the row says so.
@@ -231,6 +235,11 @@ export function GlobalSearch({ access }: { access: AdminAccess | null }) {
             <p className="ops-search-msg ops-search-msg--quiet">Searching…</p>
           ) : (
             <>
+              {phoneRefused(state) && (
+                <p className="ops-search-msg ops-search-msg--quiet" data-testid="search-phone-refused">
+                  {PHONE_REFUSED_MESSAGE}
+                </p>
+              )}
               {options.length > 0 && (
                 <div role="listbox" id={listId} aria-label="Search results" className="ops-search-list">
                   {visibleGroups(state).map((g) => {
@@ -262,6 +271,11 @@ export function GlobalSearch({ access }: { access: AdminAccess | null }) {
                             </div>
                           );
                         })}
+                        {group.more ? (
+                          <div role="presentation" className="ops-search-group__more">
+                            More {g.label.toLowerCase()} match. Type more of the reference, number or plate to narrow it.
+                          </div>
+                        ) : null}
                       </div>
                     );
                   })}
@@ -272,12 +286,12 @@ export function GlobalSearch({ access }: { access: AdminAccess | null }) {
                   {g.label} could not be searched. {state[g.key].error}
                 </p>
               ))}
-              {options.length === 0 && commands.length === 0 && !loading
+              {options.length === 0 && commands.length === 0 && !loading && !phoneRefused(state)
                 && visibleGroups(state).every((g) => state[g.key].status !== 'error') && (
                 <p className="ops-search-msg">
                   Nothing matches “{term}”.
                   <span className="ops-search-msg__hint">
-                    Try a trip number, a phone number in any form, a plate, or a name.
+                    Try a trip reference, a phone number in any form, a plate, or a name.
                   </span>
                 </p>
               )}
