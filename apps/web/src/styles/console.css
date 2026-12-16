@@ -2954,3 +2954,6 @@ a.ops-today__country { text-decoration: none; }
   .ops__top > .ops__search kbd { display: none; }
   .ops-search-pop { min-width: 0; }
 }
+
+/* 15 Dec: "Breached 2 days 3 hours ago" is longer than the SLA column; the chip wraps inside it instead of running over the Issue column. */
+.ops-table .ops-cell .ops-pill--sla, .ops-pill--sla { white-space: normal; max-width: 100%; text-align: left; overflow-wrap: anywhere; border-radius: 14px; }

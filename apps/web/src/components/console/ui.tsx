@@ -229,14 +229,14 @@ export function Panel({
 export type PillTone = 'good' | 'bad' | 'wait' | 'neutral';
 
 /** Status, carried by a word. The colour only supports it. */
-export function Pill({ tone = 'neutral', children }: { tone?: PillTone; children: ReactNode }) {
+export function Pill({ tone = 'neutral', className = '', children }: { tone?: PillTone; className?: string; children: ReactNode }) {
   const map: Record<PillTone, string> = {
     good: 'ops-pill--good',
     bad: 'ops-pill--bad',
     wait: 'ops-pill--wait',
     neutral: '',
   };
-  return <span className={`ops-pill ${map[tone]}`}>{children}</span>;
+  return <span className={`ops-pill ${map[tone]}${className ? ` ${className}` : ''}`}>{children}</span>;
 }
 
 /**
