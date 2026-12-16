@@ -10,7 +10,7 @@ export function SlaChip({ sla }: { sla: Sla | null | undefined }) {
   const chip = slaChip(sla);
   const paused = sla?.state === 'paused';
   return (
-    <Pill tone={chip.tone}>
+    <Pill tone={chip.tone} className="ops-pill--sla">
       {paused ? <Pause className="ops-pill__icon" /> : null}
       <span title={paused ? 'Waiting on the user. The resolution clock is paused.' : undefined}>
         {chip.label}

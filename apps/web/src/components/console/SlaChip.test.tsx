@@ -21,4 +21,10 @@ describe('SlaChip', () => {
     expect(screen.getByText('2 hours left')).toBeTruthy();
     expect(container.querySelector('svg')).toBeNull();
   });
+
+  it('marks the chip so a long "Breached ... ago" wraps inside the SLA column (15 Dec)', () => {
+    const { container } = render(<SlaChip sla={sla({ state: 'breached', breached: true, minutes_remaining: -44700 })} />);
+    expect(screen.getByText('Breached 31 days 1 hour ago')).toBeTruthy();
+    expect(container.querySelector('.ops-pill.ops-pill--sla')).not.toBeNull();
+  });
 });
