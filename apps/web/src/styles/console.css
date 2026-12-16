@@ -2885,11 +2885,11 @@ iframe.ops-kyc__file { width: 100%; height: 100%; border: 0; background: var(--o
   :is(.ops-list__table, .ops-table-wrap).is-cards > table > tbody > tr > td { padding-left: 0; }
   :is(.ops-list__table, .ops-table-wrap).is-cards > table > tbody > tr > td::before { float: none; display: block; margin-left: 0; width: auto; }
 }
-:is(.ops-list__table, .ops-table-wrap).is-cards :is(.ops-linkbtn, button, a) { white-space: normal; max-width: 100%; text-align: left; overflow-wrap: anywhere; border-radius: 14px; }
+:is(.ops-list__table, .ops-table-wrap).is-cards :is(.ops-linkbtn, button, a) { white-space: normal; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 @container opslist (max-width: 26rem) {
   .ops-list__table .ops-table td { padding-left: 0; }
   .ops-list__table .ops-table td::before { float: none; display: block; margin-left: 0; width: auto; }
-  .ops-list__table .ops-table :is(.ops-linkbtn, button, a) { white-space: normal; max-width: 100%; text-align: left; overflow-wrap: anywhere; border-radius: 14px; }
+  .ops-list__table .ops-table :is(.ops-linkbtn, button, a) { white-space: normal; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 }
 
 /* 25 Nov (owner): no sideways scrolling, the safety board included: lanes sit side by side while
