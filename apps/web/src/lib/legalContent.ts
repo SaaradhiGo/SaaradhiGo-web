@@ -35,12 +35,17 @@ function who(c: Ctx) {
 
 // ---------------------------------------------------------------------------------------- terms
 
+/** US rider terms (18 Dec 2026, owner): the saved card may be charged for a completed trip. */
+export const US_SAVED_CARD_TERM =
+  'Your card is saved with our payment provider. If the fare for a completed trip is not charged when the trip ends (for example, the hold has expired or the payment does not go through), you agree that we may charge your saved card for that trip, up to the fare you accepted when you booked. If that charge fails, we try once more; after that the trip shows as unpaid and you cannot book another ride until you pay for it.';
+
 export function riderTerms(c: Ctx): Doc {
   const india = c.market === 'IN';
   return {
     title: 'Rider terms',
     lead: 'The terms on which you book and take rides with SaaradhiGo.',
-    updated: updatedOn(c.market),
+    // The US saved-card clause was added on 18 Dec 2026.
+    updated: india ? updatedOn(c.market) : '12/18/2026',
     sections: [
       { h: 'Who we are', p: [
         `${who(c)} In these terms "we" means ${c.entity.legal_name}, and "you" means the rider.`,
@@ -57,6 +62,7 @@ export function riderTerms(c: Ctx): Doc {
         india
           ? 'You pay at the end of the trip in cash, or online by UPI, card or netbanking where that is available in your city. A fare left unpaid can stop new bookings until it is settled.'
           : 'You pay in the app by card, Apple Pay or Google Pay. When you book we hold the locked fare on your card and charge it only when the trip ends; a cancelled trip releases the hold. Cash is never accepted (in Idaho, Idaho Code 49-3712).',
+        india ? null : US_SAVED_CARD_TERM,
         india ? null : 'After the trip you can add a tip. 100% of it goes to your driver.',
       ] },
       { h: 'Cancelling', p: [

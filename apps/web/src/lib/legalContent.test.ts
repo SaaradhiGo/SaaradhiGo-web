@@ -20,6 +20,13 @@ describe('policy pages (13 Nov)', () => {
     }
   });
 
+  it('US rider terms say the saved card may be charged for a completed trip (18 Dec)', () => {
+    const lines = (m: 'IN' | 'US') => c.riderTerms(ctx(m)).sections.flatMap((s) => s.p);
+    expect(lines('US')).toContain(c.US_SAVED_CARD_TERM);
+    expect(lines('IN')).not.toContain(c.US_SAVED_CARD_TERM);
+    expect(c.riderTerms(ctx('US')).updated).toBe('12/18/2026');
+  });
+
   it('turns the markup into links', () => {
     expect(c.linkParts('See the [privacy policy](/privacy) for how.')).toEqual([
       { text: 'See the ' }, { label: 'privacy policy', href: '/privacy' }, { text: ' for how.' }]);
