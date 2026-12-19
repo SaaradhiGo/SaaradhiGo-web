@@ -46,13 +46,13 @@ function contentSecurityPolicy(env = process.env) {
     // Razorpay Checkout (11 Nov): riders pay UPI or card at the end of a trip.
     // Stripe.js (13 Nov): US riders pay by card.
     'script-src': ["'self'", "'unsafe-inline'", ...google, 'https://checkout.razorpay.com', 'https://js.stripe.com', ...(dev ? ["'unsafe-eval'"] : [])],
-    'frame-src': ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com', 'https://js.stripe.com', 'https://hooks.stripe.com'],
+    'frame-src': ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com', 'https://js.stripe.com', 'https://hooks.stripe.com',
+      // KYC PDFs open in an iframe from short-lived signed S3 URLs (Mumbai).
+      'https://*.s3.ap-south-1.amazonaws.com'],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
     'img-src': ["'self'", 'data:', 'blob:', ...google, 'https://*.google.com',
       'https://*.googleusercontent.com',
-      // KYC documents are shown from short-lived signed URLs on Cloudflare R2 (QA storage since 2026-11-03).
-      'https://*.r2.cloudflarestorage.com',
       // Since 11 Dec QA (and India production) store documents, driver photos and handover photos on S3 in Mumbai.
       'https://*.s3.ap-south-1.amazonaws.com'],
     // The Sentry ingest host, when a DSN is set: load failures are reported there (lib/report.ts).

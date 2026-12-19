@@ -59,16 +59,20 @@ test('only next dev gets unsafe-eval', () => {
   assert.ok(contentSecurityPolicy({ NODE_ENV: 'development' }).includes("'unsafe-eval'"));
 });
 
-test('KYC document images from R2 are allowed as images only', () => {
+test('the retired Cloudflare R2 storage is no longer allowed', () => {
   const policy = contentSecurityPolicy({ NEXT_PUBLIC_API_BASE_URL: 'https://api.example.test/api/v1' });
-  assert.ok(directive(policy, 'img-src').includes('https://*.r2.cloudflarestorage.com'));
-  assert.ok(!directive(policy, 'connect-src').includes('https://*.r2.cloudflarestorage.com'));
+  assert.ok(!policy.includes('r2.cloudflarestorage.com'));
 });
 
 test('S3 images in Mumbai (documents, driver and handover photos) are allowed as images only', () => {
   const policy = contentSecurityPolicy({ NEXT_PUBLIC_API_BASE_URL: 'https://api.example.test/api/v1' });
   assert.ok(directive(policy, 'img-src').includes('https://*.s3.ap-south-1.amazonaws.com'));
   assert.ok(!directive(policy, 'connect-src').includes('amazonaws.com'));
+});
+
+test('KYC PDFs from S3 in Mumbai may open in a frame', () => {
+  const policy = contentSecurityPolicy({ NEXT_PUBLIC_API_BASE_URL: 'https://api.example.test/api/v1' });
+  assert.ok(directive(policy, 'frame-src').includes('https://*.s3.ap-south-1.amazonaws.com'));
 });
 
 test('the console is never indexed', async () => {
