@@ -293,7 +293,8 @@ jobs:
     needs: [secret-scan, verify, console-sweep, web-image-arm64]
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Two capped 25-minute build attempts (.github/scripts/aws-web-deploy.sh) plus the server restart.
+    timeout-minutes: 85
     environment: qa
     concurrency:
       group: aws-qa-web
@@ -327,6 +328,9 @@ jobs:
         if: steps.preflight.outputs.configured == 'true'
       - uses: docker/setup-buildx-action@v3
         if: steps.preflight.outputs.configured == 'true'
+      # Lets the build script's docker buildx use the GitHub Actions layer cache (type=gha).
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124  # v3
+        if: steps.preflight.outputs.configured == 'true'
       - name: Build (amd64 + arm64), record the digest, restart the QA stack
         if: steps.preflight.outputs.configured == 'true'
         run: .github/scripts/aws-web-deploy.sh qa
@@ -341,7 +345,8 @@ jobs:
     needs: [secret-scan, verify, console-sweep, web-image-arm64]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PRODUCTION_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Two capped 25-minute build attempts, the app-group roll and a possible roll back.
+    timeout-minutes: 120
     environment: production-in
     concurrency:
       group: aws-production-in-web
@@ -375,6 +380,9 @@ jobs:
       - uses: docker/setup-qemu-action@v3
         if: steps.preflight.outputs.configured == 'true'
       - uses: docker/setup-buildx-action@v3
+        if: steps.preflight.outputs.configured == 'true'
+      # Lets the build script's docker buildx use the GitHub Actions layer cache (type=gha).
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124  # v3
         if: steps.preflight.outputs.configured == 'true'
       - name: Build (amd64 + arm64), record the digest, roll the app group, smoke, roll back on failure
         if: steps.preflight.outputs.configured == 'true'
