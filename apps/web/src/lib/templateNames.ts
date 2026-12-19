@@ -37,7 +37,7 @@ const PROVIDERS: Record<string, string> = {
   stub: 'Test sender', msg91: 'MSG91', twilio: 'Twilio', ses: 'Amazon SES', fcm: 'Firebase push',
   in_app: 'In-app inbox', aws_sns: 'Amazon SNS', stripe_connect: 'Stripe Connect', google_maps: 'Google Maps',
   razorpay: 'Razorpay', cashfree: 'Cashfree', stripe: 'Stripe', sns: 'Amazon SNS',
-  s3_compatible: 'Cloudflare R2 storage', sentry: 'Sentry',
+  s3_compatible: 'Amazon S3 storage', sentry: 'Sentry',
 };
 
 /** "Amazon SES" for "ses": a provider as a person would name it. */

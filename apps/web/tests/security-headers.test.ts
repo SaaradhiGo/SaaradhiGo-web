@@ -70,6 +70,11 @@ test('S3 images in Mumbai (documents, driver and handover photos) are allowed as
   assert.ok(!directive(policy, 'connect-src').includes('amazonaws.com'));
 });
 
+test('KYC PDFs from S3 in Mumbai may open in a frame', () => {
+  const policy = contentSecurityPolicy({ NEXT_PUBLIC_API_BASE_URL: 'https://api.example.test/api/v1' });
+  assert.ok(directive(policy, 'frame-src').includes('https://*.s3.ap-south-1.amazonaws.com'));
+});
+
 test('the console is never indexed', async () => {
   const rules = await nextConfig.headers();
   const ops = rules.find((r: { source: string }) => r.source === '/ops/:path*');
