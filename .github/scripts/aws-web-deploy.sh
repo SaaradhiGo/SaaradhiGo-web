@@ -40,13 +40,28 @@ if [ -z "$DIGEST" ] || [ "$DIGEST" = "None" ]; then
     | jq -r '.[] | (.[0] | split("/") | last) as $k | select($k | startswith("NEXT_PUBLIC_"))
              | "export \($k)=\(.[1] | @sh)"' > "$PUBLIC_ENV"
   echo "web ($ENV_NAME) build values: $(cut -d= -f1 "$PUBLIC_ENV" | sed 's/^export //' | sort | tr '\n' ' ')" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-  docker buildx build apps/web -f apps/web/Dockerfile.production \
-    --platform linux/amd64,linux/arm64 --provenance=false \
-    --secret "id=public_env,src=$PUBLIC_ENV" \
-    --build-arg "NEXT_PUBLIC_SITE_URL=$SITE" \
-    --build-arg "NEXT_PUBLIC_API_BASE_URL=https://$API/api/v1" \
-    --build-arg "NEXT_PUBLIC_WS_BASE_URL=wss://$API" \
-    -t "${URI}:${TAG}" --push
+  # The arm64 half runs under QEMU, where npm ci froze for an hour (16 and 18 Dec). Layers are cached
+  # in the GitHub Actions cache (per environment), so npm ci only runs when package-lock.json
+  # changes; each attempt is capped at 25 minutes and a frozen attempt is retried once.
+  build() {
+    timeout --signal=INT --kill-after=60 25m docker buildx build apps/web -f apps/web/Dockerfile.production \
+      --platform linux/amd64,linux/arm64 --provenance=false \
+      --cache-from "type=gha,scope=web-$ENV_NAME" --cache-to "type=gha,scope=web-$ENV_NAME,mode=max" \
+      --secret "id=public_env,src=$PUBLIC_ENV" \
+      --build-arg "PUBLIC_ENV_SHA=$(sha256sum "$PUBLIC_ENV" | cut -c1-16)" \
+      --build-arg "NEXT_PUBLIC_SITE_URL=$SITE" \
+      --build-arg "NEXT_PUBLIC_API_BASE_URL=https://$API/api/v1" \
+      --build-arg "NEXT_PUBLIC_WS_BASE_URL=wss://$API" \
+      -t "${URI}:${TAG}" --push
+  }
+  if ! build; then
+    # Tags are immutable: if attempt 1 got as far as pushing, use that image instead of rebuilding.
+    D=$(digest_of "$TAG")
+    if [ -z "$D" ] || [ "$D" = "None" ]; then
+      echo "::warning title=web image build::attempt 1 failed or passed 25 minutes; retrying once"
+      build
+    fi
+  fi
   DIGEST=$(digest_of "$TAG")
 fi
 IMAGE="${URI}@${DIGEST}"
