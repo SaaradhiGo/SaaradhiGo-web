@@ -2,20 +2,21 @@
  * Toll claims (step 3, 29 Nov): an operator opens a claim, sees the receipt and the tolls already in
  * the fare, and sends it for a second person's approval with a reason.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const get = vi.fn();
 const post = vi.fn();
+const openFile = vi.fn();
 vi.mock('next/navigation', () => ({ usePathname: () => '/ops/finance/toll-claims', useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock('@/lib/api', async (orig) => {
   const o = await orig<typeof import('@/lib/api')>();
-  return { ...o, api: { ...o.api, get: (p: string) => get(p), post: (p: string, b: unknown) => post(p, b) } };
+  return { ...o, openApiFile: (p: string) => openFile(p), api: { ...o.api, get: (p: string) => get(p), post: (p: string, b: unknown) => post(p, b) } };
 });
 
 import TollClaimsPage from './page';
 
-afterEach(() => { cleanup(); get.mockReset(); post.mockReset(); });
+afterEach(() => { cleanup(); get.mockReset(); post.mockReset(); openFile.mockReset(); });
 
 const claim = {
   id: 5, trip_id: 1388, trip_ref: 'HYD-261129-K7Q4', driver_id: 65, driver_name: 'QA Setup Driver', plaza: 'Shamshabad plaza (NH 44)', note: '',
@@ -37,5 +38,15 @@ describe('toll claims queue', () => {
     fireEvent.click(send);
     expect(await screen.findByText(/Sent for approval\. A second person approves it on Approvals\./)).toBeTruthy();
     expect(post).toHaveBeenCalledWith('/driver/admin/toll-claims/5/send/', { reason: 'Receipt matches NH 44 plaza' });
+  });
+
+  it('opens the receipt photo through the API, never a storage link', async () => {
+    get.mockResolvedValue({ results: [claim] });
+    openFile.mockResolvedValue(undefined);
+    render(<TollClaimsPage />);
+    fireEvent.click(await screen.findByText('Shamshabad plaza (NH 44)'));
+    fireEvent.click(screen.getByText(/receipt/i, { selector: 'button' }));
+    await waitFor(() => expect(openFile).toHaveBeenCalledWith('/driver/admin/toll-claims/5/receipt/'));
+    expect(get).not.toHaveBeenCalledWith('/driver/admin/toll-claims/5/receipt/');
   });
 });
