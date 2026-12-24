@@ -6,7 +6,7 @@ import { PageButtonLink, PageLink } from '@/components/console/PageLink';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, api, openApiFile } from '@/lib/api';
 import { can, useAdminAccess } from '@/lib/adminScope';
 import { currencySymbol, formatExact } from '@/lib/money';
 import { plural } from '@/lib/plural';
@@ -186,19 +186,12 @@ export default function DriverDetailPage() {
     ]),
   ];
 
-  // Fetched on click, not carried in the page (AUDIT 27.78): the server checks
-  // pii.view at the driver's city, audits the open and returns a five-minute
-  // URL. The tab is opened first, inside the click, so a popup blocker allows
-  // it, and pointed at the document once the URL arrives.
+  // Fetched on click, not carried in the page (AUDIT 27.78): the server checks pii.view at the
+  // driver's city, audits the open and streams the file itself (24 Dec, owner: never a storage link).
   const openDocument = async (doc: Doc) => {
-    const tab = window.open('', '_blank');
-    if (tab) tab.opener = null;
     try {
-      const { url } = await api.get<{ url: string }>(documentViewPath(data.id, doc));
-      if (tab) tab.location.href = url;
-      else window.open(url, '_blank', 'noopener,noreferrer');
+      await openApiFile(documentViewPath(data.id, doc));
     } catch (err) {
-      tab?.close();
       setNotice({ text: err instanceof ApiError && err.fromServer ? err.message : 'The document could not be opened.', kind: 'done' });
     }
   };

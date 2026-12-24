@@ -3,14 +3,14 @@
 import { refOf } from '@/lib/refs';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, api, apiDownload } from '@/lib/api';
 import { can, scopeLabel, useAdminAccess, withScope } from '@/lib/adminScope';
 import {
   DEFAULT_DRIVER_FILTERS, type DriverActions, documentViewPath, driverName, queueApiPath, waitingLabel,
 } from '@/lib/drivers';
 import {
   type AuditEntry, type ReviewDoc, REJECT_REASONS, allApproved, docId, docState, expiryCheck, expiryFor,
-  firstUndecided, isDecided, isReviewable, kycKeyAction, localToday, looksLikePdf, nextUndecided, nothingLeft,
+  firstUndecided, isDecided, isReviewable, kycKeyAction, localToday, nextUndecided, nothingLeft,
   otherSide, paceFrom, reasonReady, reuploadReason, shortDuration, sideOf, stepIndex,
 } from '@/lib/kycReview';
 import { type ApprovalBody, interpretWrite } from '@/lib/trips';
@@ -81,7 +81,7 @@ const CHECK_CHIP: Record<string, [string, ChipTone]> = {
 type View =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'ready'; url: string }
+  | { status: 'ready'; url: string; pdf: boolean }
   | { status: 'broken'; url: string }
   | { status: 'error'; message: string };
 
@@ -117,7 +117,13 @@ export default function KycReviewPage() {
   const [docIndex, setDocIndex] = useState(0);
 
   const [view, setView] = useState<View>({ status: 'idle' });
-  const links = useRef<Map<string, { url: string; until: number }>>(new Map());
+  // The documents opened on this page, as blob: URLs of the bytes the API streamed (24 Dec, owner:
+  // never a storage link). Kept until the page closes, so going back to one does not log a second open.
+  const links = useRef<Map<string, { url: string; pdf: boolean }>>(new Map());
+  useEffect(() => {
+    const opened = links.current;
+    return () => { opened.forEach(({ url }) => URL.revokeObjectURL(url)); opened.clear(); };
+  }, []);
   const [rotation, setRotation] = useState(0);
   const [zoom, setZoom] = useState(1);
 
@@ -217,13 +223,13 @@ export default function KycReviewPage() {
     setRotation(0); setZoom(1);
     if (!doc || driverId === undefined || !docViewable) { setView({ status: 'idle' }); return; }
     const cached = links.current.get(currentDocId);
-    if (cached && cached.until > Date.now()) { setView({ status: 'ready', url: cached.url }); return; }
+    if (cached) { setView({ status: 'ready', ...cached }); return; }
     let live = true;
     setView({ status: 'loading' });
-    api.get<{ url: string; expires_in?: number }>(documentViewPath(driverId, doc)).then((r) => {
-      const ttl = Math.max(30, (r.expires_in ?? 300) - 30) * 1000;
-      links.current.set(currentDocId, { url: r.url, until: Date.now() + ttl });
-      if (live) setView({ status: 'ready', url: r.url });
+    apiDownload(documentViewPath(driverId, doc)).then(({ blob }) => {
+      const opened = { url: URL.createObjectURL(blob), pdf: blob.type === 'application/pdf' };
+      links.current.set(currentDocId, opened);
+      if (live) setView({ status: 'ready', ...opened });
     }).catch((err) => { if (live) setView({ status: 'error', message: message(err, 'The document could not be opened.') }); });
     return () => { live = false; };
     // The document is identified by its id; the object changes on every reload.
@@ -684,10 +690,10 @@ function DocumentStage({ doc, view, label, rotation, zoom, onBroken }: {
     );
   }
   const style = { transform: `rotate(${rotation}deg) scale(${zoom})` };
-  if (looksLikePdf(view.url)) {
+  if (view.pdf) {
     return <iframe className="ops-kyc__file" title={label} src={view.url} style={style} />;
   }
-  // A signed, five-minute link from storage: next/image cannot optimise it.
+  // A blob: URL of the bytes the API streamed: next/image cannot optimise it.
   // eslint-disable-next-line @next/next/no-img-element
   return <img className="ops-kyc__file" src={view.url} alt={label} style={style} onError={() => onBroken(view.url)} />;
 }

@@ -47,8 +47,8 @@ function contentSecurityPolicy(env = process.env) {
     // Stripe.js (13 Nov): US riders pay by card.
     'script-src': ["'self'", "'unsafe-inline'", ...google, 'https://checkout.razorpay.com', 'https://js.stripe.com', ...(dev ? ["'unsafe-eval'"] : [])],
     'frame-src': ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com', 'https://js.stripe.com', 'https://hooks.stripe.com',
-      // KYC PDFs open in an iframe from short-lived signed S3 URLs (Mumbai).
-      'https://*.s3.ap-south-1.amazonaws.com'],
+      // KYC PDFs open in an iframe from the bytes the API streams (24 Dec): a blob: URL, never S3.
+      'blob:'],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
     'img-src': ["'self'", 'data:', 'blob:', ...google, 'https://*.google.com',

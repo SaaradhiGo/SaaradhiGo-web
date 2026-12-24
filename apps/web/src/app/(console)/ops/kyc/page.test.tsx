@@ -68,6 +68,38 @@ describe('KYC review page', () => {
     fireEvent.change(screen.getAllByLabelText('Whose drivers')[0], { target: { value: 'none' } });
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('reviewer=none'))).toBe(true));
   });
+
+  it.each([
+    ['image/jpeg', 'IMG'],
+    ['application/pdf', 'IFRAME'],
+  ])('shows a %s document from the bytes the API streams, never a storage link', async (type, tag) => {
+    const created: Blob[] = [];
+    vi.stubGlobal('URL', Object.assign(URL, {
+      createObjectURL: vi.fn((b: Blob) => { created.push(b); return 'blob:console/doc-1'; }),
+      revokeObjectURL: vi.fn(),
+    }));
+    const withFile = (id: number, name: string) => {
+      const d = detail(id, name);
+      d.documents[0].present = true;
+      return d;
+    };
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes('/documents/licence_front/view/')) {
+        return { ok: true, status: 200, headers: new Headers({ 'Content-Type': type }), blob: async () => new Blob(['x'], { type }) };
+      }
+      const m = String(url).match(/\/driver\/admin\/(\d+)\/full\//);
+      const data = m ? withFile(Number(m[1]), m[1] === '31' ? 'Ravi Kumar' : 'Meena S') : QUEUE;
+      return { ok: true, status: 200, json: async () => ({ status: 'success', data }) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<Page />);
+    await waitFor(() => expect(container.querySelector('.ops-kyc__file')).toBeTruthy());
+    const file = container.querySelector('.ops-kyc__file') as HTMLElement;
+    expect(file.tagName).toBe(tag);
+    expect(file.getAttribute('src')).toBe('blob:console/doc-1');
+    expect(created[0]?.type).toBe(type);
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/driver/admin/31/documents/licence_front/view/'))).toBe(true);
+  });
 });
 
 beforeEach(() => {
