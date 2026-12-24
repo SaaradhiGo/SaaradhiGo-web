@@ -2968,7 +2968,7 @@ a.ops-today__country { text-decoration: none; }
 .docv__note { margin: 0; padding: 24px; text-align: center; font: 400 14px/1.5 var(--font-sans); color: var(--ops-ink-3); }
 .docv__pdf { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 8px; width: max-content; min-width: 100%; box-sizing: border-box; }
 .docv__page { margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
-.docv__page canvas { display: block; background: #fff; box-shadow: var(--ops-lift); max-width: none; }
+.docv__page canvas { display: block; box-shadow: var(--ops-lift); max-width: none; }
 .docv__page figcaption { text-align: center; font: 400 13px/1.3 var(--font-sans); color: var(--ops-ink-3); }
 .docv--drawer { height: calc(100dvh - 190px); min-height: 320px; }
 .ops-kyc__stage { display: flex; flex-direction: column; align-items: center; justify-content: center; }
