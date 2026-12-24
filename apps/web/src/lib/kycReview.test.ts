@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type ReviewDoc, allApproved, docState, expiryCheck, expiryFor, firstUndecided, kycKeyAction, localToday,
   looksLikePdf, nextUndecided, nothingLeft, otherSide, paceFrom, reasonReady, reuploadReason, shortDuration,
-  stepIndex,
+  stepIndex, stepProgressLabel,
 } from './kycReview';
 
 const doc = (key: string, review_state: string, patch: Partial<ReviewDoc> = {}): ReviewDoc => ({
@@ -129,5 +129,13 @@ describe('files', () => {
   it('spots a PDF by its path', () => {
     expect(looksLikePdf('https://r2.example/docs/a.PDF?X-Amz=1')).toBe(true);
     expect(looksLikePdf('https://r2.example/docs/a.jpg?file=x.pdf')).toBe(false);
+  });
+});
+
+describe('stepProgressLabel (round 14)', () => {
+  it('says the step the driver is on, all done, or a dash', () => {
+    expect(stepProgressLabel({ done: 2, total: 6, current: { key: 'identity', number: 3, label: 'Identity' } })).toBe('Step 3 of 6 · Identity');
+    expect(stepProgressLabel({ done: 6, total: 6, current: null })).toBe('All 6 steps done');
+    expect(stepProgressLabel(null)).toBe('—');
   });
 });

@@ -226,3 +226,13 @@ export function shortDuration(seconds: number): string {
 export function looksLikePdf(url: string): boolean {
   return /\.pdf$/i.test(url.split(/[?#]/)[0]);
 }
+
+/** Round 14: where an application still signing up stands (`steps` on a kyc-queue row). */
+export type StepProgress = { done: number; total: number; current: { key: string; number: number; label: string } | null };
+
+/** "Step 3 of 6 · Identity"; "All 6 steps done" when nothing is left; "—" without data. */
+export function stepProgressLabel(p: StepProgress | null | undefined): string {
+  if (!p || !p.total) return '—';
+  if (!p.current) return `All ${p.total} steps done`;
+  return `Step ${p.current.number} of ${p.total} · ${p.current.label}`;
+}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api, apiDownload } from '@/lib/api';
 import { DocViewer } from '@/components/console/DocViewer';
+import { SigningUpList } from '@/components/console/SigningUpList';
 import { can, scopeLabel, useAdminAccess, withScope } from '@/lib/adminScope';
 import {
   DEFAULT_DRIVER_FILTERS, type DriverActions, documentViewPath, driverName, queueApiPath, waitingLabel,
@@ -383,6 +384,7 @@ export default function KycReviewPage() {
         {header}
         {notice ? <NoticeBar notice={notice} /> : null}
         <Empty title="Nobody is waiting for review" detail={done > 0 ? `You reviewed ${done} driver${done === 1 ? '' : 's'} in this session.` : 'New uploads appear here, longest waiting first.'} />
+        <SigningUpList />
       </>
     );
   }
@@ -626,6 +628,7 @@ export default function KycReviewPage() {
           tabs={[{ key: 'review', label: 'Review', content: reviewTab }]}
         />
       </div>
+      <SigningUpList />
     </>
   );
 }

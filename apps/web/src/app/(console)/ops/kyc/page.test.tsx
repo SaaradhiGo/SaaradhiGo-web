@@ -33,7 +33,15 @@ const detail = (id: number, name: string) => ({
     viewable: true, url_withheld: false, review_state: 'pending', review: null }],
   actions: { review_documents: true, approve: true }, approval_blockers: [],
 });
+// Round 14: applications still signing up (stage=signing_up), with their step progress.
+const SIGNING_UP = { count: 2, results: [
+  { id: 41, ref: 'D-HYD-SU41', user_details: { full_name: 'Sai Teja' }, home_city: { name: 'Hyderabad' }, joined_at: '2026-12-23T10:00:00Z',
+    waiting_seconds: 90_000, steps: { done: 2, total: 6, current: { key: 'identity', number: 3, label: 'Identity' } } },
+  { id: 42, user_details: { full_name: 'Anil P' }, home_city: null, joined_at: '2026-12-24T08:00:00Z',
+    waiting_seconds: 600, steps: { done: 0, total: 6, current: { key: 'personal', number: 1, label: 'Personal details' } } },
+] };
 const respond = (url: string) => {
+  if (url.includes('stage=signing_up')) return SIGNING_UP;
   const m = url.match(/\/driver\/admin\/(\d+)\/full\//);
   if (m) return m[1] === '31' ? detail(31, 'Ravi Kumar') : detail(32, 'Meena S');
   return QUEUE;
@@ -67,6 +75,21 @@ describe('KYC review page', () => {
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ driver_ids: [32], reviewer: 'me' });
     fireEvent.change(screen.getAllByLabelText('Whose drivers')[0], { target: { value: 'none' } });
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('reviewer=none'))).toBe(true));
+  });
+
+  it('lists applications still signing up with "Step n of 6", read-only, even when nobody waits for review', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () => ({
+      status: 'success', data: String(url).includes('stage=signing_up') ? SIGNING_UP : { count: 0, results: [] } }) })));
+    render(<Page />);
+    const section = await screen.findByRole('region', { name: /Still signing up/ });
+    await waitFor(() => expect(section.textContent).toContain('Step 3 of 6 · Identity'));
+    expect(section.textContent).toContain('Still signing up · 2');
+    expect(section.textContent).toContain('Step 1 of 6 · Personal details');
+    expect(section.textContent).toContain('Not known yet');
+    expect(screen.getByRole('link', { name: 'Sai Teja' }).getAttribute('href')).toBe('/ops/drivers/41');
+    // No review actions for an application without documents.
+    expect(section.querySelector('button')).toBeNull();
+    expect(screen.getByText('Nobody is waiting for review')).toBeTruthy();
   });
 
   it.each([
