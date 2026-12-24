@@ -4,6 +4,7 @@ import { refOf } from '@/lib/refs';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api, apiDownload } from '@/lib/api';
+import { DocViewer } from '@/components/console/DocViewer';
 import { can, scopeLabel, useAdminAccess, withScope } from '@/lib/adminScope';
 import {
   DEFAULT_DRIVER_FILTERS, type DriverActions, documentViewPath, driverName, queueApiPath, waitingLabel,
@@ -81,7 +82,7 @@ const CHECK_CHIP: Record<string, [string, ChipTone]> = {
 type View =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'ready'; url: string; pdf: boolean }
+  | { status: 'ready'; url: string; pdf: boolean; blob?: Blob }
   | { status: 'broken'; url: string }
   | { status: 'error'; message: string };
 
@@ -120,13 +121,12 @@ export default function KycReviewPage() {
   // The documents opened on this page, as blob: URLs of the bytes the API streamed (24 Dec, owner:
   // never a storage link). Kept for a few minutes, so going back to one does not log a second open,
   // and fetched again after that, so a file the driver replaced meanwhile is not hidden.
-  const links = useRef<Map<string, { url: string; pdf: boolean; until: number }>>(new Map());
+  const links = useRef<Map<string, { url: string; pdf: boolean; blob?: Blob; until: number }>>(new Map());
   useEffect(() => {
     const opened = links.current;
     return () => { opened.forEach(({ url }) => URL.revokeObjectURL(url)); opened.clear(); };
   }, []);
   const [rotation, setRotation] = useState(0);
-  const [zoom, setZoom] = useState(1);
 
   const [reason, setReason] = useState('');
   // Insurance, permit, fitness and PUC are approved with their expiry date, read from the paper (11 Nov).
@@ -221,15 +221,15 @@ export default function KycReviewPage() {
   const currentDocId = doc ? docId(doc) : '';
   const docViewable = Boolean(doc?.present && doc?.viewable);
   useEffect(() => {
-    setRotation(0); setZoom(1);
+    setRotation(0);
     if (!doc || driverId === undefined || !docViewable) { setView({ status: 'idle' }); return; }
     const cached = links.current.get(currentDocId);
-    if (cached && cached.until > Date.now()) { setView({ status: 'ready', url: cached.url, pdf: cached.pdf }); return; }
+    if (cached && cached.until > Date.now()) { setView({ status: 'ready', url: cached.url, pdf: cached.pdf, blob: cached.blob }); return; }
     if (cached) { URL.revokeObjectURL(cached.url); links.current.delete(currentDocId); }
     let live = true;
     setView({ status: 'loading' });
     apiDownload(documentViewPath(driverId, doc)).then(({ blob }) => {
-      const opened = { url: URL.createObjectURL(blob), pdf: blob.type === 'application/pdf' };
+      const opened = { url: URL.createObjectURL(blob), pdf: blob.type === 'application/pdf', blob };
       links.current.set(currentDocId, { ...opened, until: Date.now() + 4 * 60_000 });
       if (live) setView({ status: 'ready', ...opened });
     }).catch((err) => { if (live) setView({ status: 'error', message: message(err, 'The document could not be opened.') }); });
@@ -471,13 +471,10 @@ export default function KycReviewPage() {
                   <span className="ops-kyc__spacer" />
                   <button type="button" className="sg-btn sg-btn--ghost sg-btn--sm" onClick={() => setRotation((r) => (r + 270) % 360)} disabled={view.status !== 'ready'}>Rotate left</button>
                   <button type="button" className="sg-btn sg-btn--ghost sg-btn--sm" onClick={() => setRotation((r) => (r + 90) % 360)} disabled={view.status !== 'ready'}>Rotate right</button>
-                  <button type="button" className="sg-btn sg-btn--ghost sg-btn--sm" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} disabled={view.status !== 'ready' || zoom <= 0.5}>Zoom out</button>
-                  <span className="ops-kyc__zoom" aria-live="polite">{Math.round(zoom * 100)}%</span>
-                  <button type="button" className="sg-btn sg-btn--ghost sg-btn--sm" onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} disabled={view.status !== 'ready' || zoom >= 3}>Zoom in</button>
                 </div>
                 <div className="ops-kyc__stage">
                   <DocumentStage
-                    doc={doc} view={view} label={docLabel} rotation={rotation} zoom={zoom}
+                    doc={doc} view={view} label={docLabel} rotation={rotation}
                     onBroken={(url) => setView({ status: 'broken', url })}
                   />
                 </div>
@@ -675,8 +672,8 @@ function ExpiryRow({ iso, today }: { iso: string | null | undefined; today: stri
   return <Check label="Expiry date" value={`${docDate(iso)} · ${check.days} day${check.days === 1 ? '' : 's'} left`} chip={['Valid', 'good']} />;
 }
 
-function DocumentStage({ doc, view, label, rotation, zoom, onBroken }: {
-  doc: ReviewDoc | null; view: View; label: string; rotation: number; zoom: number; onBroken: (url: string) => void;
+function DocumentStage({ doc, view, label, rotation, onBroken }: {
+  doc: ReviewDoc | null; view: View; label: string; rotation: number; onBroken: (url: string) => void;
 }) {
   if (!doc) return <p className="ops-kyc__placeholder">Pick a document above.</p>;
   if (!doc.recordable) return <p className="ops-kyc__placeholder">This document is required but cannot be stored yet, so there is nothing to look at.</p>;
@@ -691,11 +688,5 @@ function DocumentStage({ doc, view, label, rotation, zoom, onBroken }: {
       </p>
     );
   }
-  const style = { transform: `rotate(${rotation}deg) scale(${zoom})` };
-  if (view.pdf) {
-    return <iframe className="ops-kyc__file" title={label} src={view.url} style={style} />;
-  }
-  // A blob: URL of the bytes the API streamed: next/image cannot optimise it.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img className="ops-kyc__file" src={view.url} alt={label} style={style} onError={() => onBroken(view.url)} />;
+  return <DocViewer source={{ url: view.url, pdf: view.pdf, blob: view.blob }} label={label} rotation={rotation} onBroken={onBroken} />;
 }

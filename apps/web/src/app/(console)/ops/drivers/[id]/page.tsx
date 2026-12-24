@@ -6,7 +6,8 @@ import { PageButtonLink, PageLink } from '@/components/console/PageLink';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api, openApiFile } from '@/lib/api';
+import { ApiError, api } from '@/lib/api';
+import { DocViewerDialog } from '@/components/console/DocViewerDialog';
 import { can, useAdminAccess } from '@/lib/adminScope';
 import { currencySymbol, formatExact } from '@/lib/money';
 import { plural } from '@/lib/plural';
@@ -119,6 +120,7 @@ export default function DriverDetailPage() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<{ text: string; kind: 'pending' | 'done' } | null>(null);
   const [action, setAction] = useState<DriverActionKey | null>(null);
+  const [viewing, setViewing] = useState<{ path: string; title: string } | null>(null);
   const [review, setReview] = useState<{ doc: ReviewTarget; decision: 'approve' | 'reject' } | null>(null);
   const [vehicleChange, setVehicleChange] = useState<Vehicle | null>(null);
   const [adding, setAdding] = useState(false);
@@ -188,13 +190,7 @@ export default function DriverDetailPage() {
 
   // Fetched on click, not carried in the page (AUDIT 27.78): the server checks pii.view at the
   // driver's city, audits the open and streams the file itself (24 Dec, owner: never a storage link).
-  const openDocument = async (doc: Doc) => {
-    try {
-      await openApiFile(documentViewPath(data.id, doc));
-    } catch (err) {
-      setNotice({ text: err instanceof ApiError && err.fromServer ? err.message : 'The document could not be opened.', kind: 'done' });
-    }
-  };
+  const openDocument = (doc: Doc) => setViewing({ path: documentViewPath(data.id, doc), title: doc.label });
 
   const tripColumns: Column<Trip>[] = [
     { key: 'id', label: 'Trip', width: '5rem', render: (t) => <PageLink page="trips" href={`/ops/trips/${t.id}`}>{refOf(t) !== '—' ? refOf(t) : 'Trip'}</PageLink> },
@@ -316,7 +312,7 @@ export default function DriverDetailPage() {
                       </span>
                     </span>
                     {doc.present && doc.viewable ? (
-                      <button type="button" className="ops-doc__open" onClick={() => void openDocument(doc)}>
+                      <button type="button" className="ops-doc__open" onClick={() => openDocument(doc)}>
                         Open<span className="sr-only"> {doc.label}</span>
                       </button>
                     ) : <span className="ops-doc__missing">
@@ -491,6 +487,7 @@ export default function DriverDetailPage() {
           onDone={(text, kind) => done(text, kind)}
         />
       )}
+      {viewing && <DocViewerDialog path={viewing.path} title={viewing.title} onClose={() => setViewing(null)} />}
       {review && (
         <DocumentReviewDrawer
           driverId={data.id} doc={review.doc} decision={review.decision}
