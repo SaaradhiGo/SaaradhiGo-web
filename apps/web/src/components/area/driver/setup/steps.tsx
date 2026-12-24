@@ -22,6 +22,7 @@ import {
 import { StatusPill, asked, item } from '../profile/shared';
 import { DateField, DocTile, Labelled, SelectField, TextField, useCheck, useSave } from './fields';
 import { AccessibilityAck, BackgroundConsent } from './UsSteps';
+import { useApiImage } from '@/lib/useApiImage';
 
 export type Car = Vehicle & { year?: number | null; catalogue_entry?: number | null; custom_make_model?: boolean } & Record<string, unknown>;
 export type StepProps = { data: Requirements; reload: () => void; order: DateOrder; car: Car | null; reloadCar: () => void };
@@ -104,8 +105,8 @@ function PhotoTile({ data, reload }: { data: Requirements; reload: () => void })
   const tr = useTr();
   const p = data.personal;
   const tile = files(data, 'profile_photo')[0];
+  const src = useApiImage(p.photo_pending ?? p.photo, 'rider');
   if (!tile) return null;
-  const src = p.photo_pending ?? p.photo;
   return (
     <div className="su-photo">
       {/* eslint-disable-next-line @next/next/no-img-element */}

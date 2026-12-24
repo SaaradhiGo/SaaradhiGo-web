@@ -52,9 +52,9 @@ function contentSecurityPolicy(env = process.env) {
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
     'img-src': ["'self'", 'data:', 'blob:', ...google, 'https://*.google.com',
-      'https://*.googleusercontent.com',
-      // Since 11 Dec QA (and India production) store documents, driver photos and handover photos on S3 in Mumbai.
-      'https://*.s3.ap-south-1.amazonaws.com'],
+      // No storage host (24 Dec, owner): documents, profile photos and handover photos are streamed by the
+      // API and shown as blob: URLs.
+      'https://*.googleusercontent.com'],
     // The Sentry ingest host, when a DSN is set: load failures are reported there (lib/report.ts).
     'connect-src': ["'self'", api, ws, ...google, 'https://*.google.com', 'https://api.razorpay.com', 'https://lumberjack.razorpay.com', 'https://api.stripe.com',
       originOf((env.NEXT_PUBLIC_SENTRY_DSN || '').replace(/\/\/[^@/]+@/, '//'))].filter(Boolean),

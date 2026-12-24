@@ -7,6 +7,7 @@ import { useLocale } from '@/i18n/LocaleProvider';
 import type { Language } from '@/i18n/locales';
 import { useTr } from '@/i18n/website';
 import { type Profile, maskPhone, profile as loadProfile } from '@/lib/area/rider';
+import { useApiImage } from '@/lib/useApiImage';
 import { ILogout } from './icons';
 import { useOneMenu } from './oneMenu';
 
@@ -44,11 +45,11 @@ export function initials(p: Profile | null): string {
   return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0]?.[0] ?? '').toUpperCase();
 }
 
-/** The approved photo; the initials when there is none or it does not load (11 Nov). */
+/** The approved photo; the initials when there is none or it does not load (11 Nov). Fetched through the session (24 Dec). */
 export function Avatar({ me, size = 36 }: { me: Profile | null; size?: number }) {
-  const photo = me?.avatar;
+  const photo = useApiImage(me?.avatar, 'rider');
   const [broken, setBroken] = useState<string | null>(null);
-  const show = !!photo && /^https?:/.test(photo) && broken !== photo;
+  const show = !!photo && broken !== photo;
   return (
     <span className="apm-face" style={{ width: size, height: size }} aria-hidden="true" data-face={show ? 'photo' : 'initials'}>
       {/* eslint-disable-next-line @next/next/no-img-element */}

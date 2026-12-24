@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, api, openApiFile } from '@/lib/api';
 import { withScope } from '@/lib/adminScope';
 import { expiryCheck, localToday } from '@/lib/kycReview';
 import { timeZoneFor } from '@/lib/consoleTime';
@@ -149,15 +149,7 @@ export const damageText = (d: unknown): string => {
   return Object.keys(o).length ? JSON.stringify(o) : 'None noted';
 };
 
-/** Opens the tab first (a click, so it is not blocked), then points it at the short-lived link; never logged. */
-export async function openPhoto(id: number): Promise<void> {
-  const tab = window.open('about:blank', '_blank');
-  if (tab) tab.opener = null;
-  try {
-    const r = await api.get<{ url: string }>(`/fleet/photos/${id}/url/`);
-    if (tab) tab.location.href = r.url;
-  } catch (e) {
-    tab?.close();
-    throw e;
-  }
+/** Opens one handover photo in a new tab from the bytes the API streams (24 Dec: never a storage link). */
+export function openPhoto(id: number): Promise<void> {
+  return openApiFile(`/fleet/photos/${id}/file/`);
 }
