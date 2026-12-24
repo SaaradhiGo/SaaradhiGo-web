@@ -1,7 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TOKEN_KEY } from '@/lib/api';
+import { TOKEN_KEY, openApiFile } from '@/lib/api';
 import Page from './page';
+
+vi.mock('@/lib/api', async (importActual) => ({
+  ...(await importActual<typeof import('@/lib/api')>()),
+  openApiFile: vi.fn(async () => undefined),
+}));
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: '2231' }),
@@ -107,6 +112,19 @@ describe('driver record page', () => {
     expect(screen.getByRole('button', { name: 'Add vehicle…' })).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Money' }));
     expect(screen.queryByRole('button', { name: 'Change payout details…' })).toBeNull();
+  });
+
+  it('opens a document through the signed-in API (openApiFile), never a storage link', async () => {
+    const doc = { key: 'license_front', label: 'Licence (front)', owner: 'driver', vehicle_id: null, present: true, recordable: true,
+      viewable: true, url_withheld: false, review_state: 'approved', review: null };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).includes('/records/')
+      ? { ok: false, status: 404, json: async () => ({ status: 'error', error: { code: 'NOT_FOUND', message: 'none' } }) }
+      : { ok: true, status: 200, json: async () => ({ status: 'success', data: { ...DETAIL, documents: [doc] } }) })));
+    render(<Page />);
+    await screen.findByText('D-HYD-7K3Q');
+    fireEvent.click(screen.getByRole('tab', { name: 'Documents' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Open\s+Licence \(front\)/ }));
+    await waitFor(() => expect(openApiFile).toHaveBeenCalledWith('/driver/admin/2231/documents/license_front/view/'));
   });
 });
 
