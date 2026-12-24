@@ -2241,13 +2241,10 @@ button.ops-square:focus-visible { outline: 2px solid var(--ops-gold-300); outlin
 .ops-kyc__tools .sg-btn { height: auto; min-height: 44px; padding: 0 16px; width: auto; }
 .ops-kyc__title { font: 600 16px/1.3 var(--font-sans); color: var(--ops-ink-1); margin-right: 8px; }
 .ops-kyc__spacer { flex: 1; }
-.ops-kyc__zoom { min-width: 3.2em; text-align: center; font: 600 14px/1 var(--font-sans); color: var(--ops-ink-3); }
 .ops-kyc__toggle { display: inline-flex; border: 1px solid var(--ops-hairline); border-radius: 8px; overflow: hidden; }
 .ops-kyc__toggle button { border: 0; background: transparent; color: var(--ops-ink-2); padding: 4px 10px; font: 600 14px/1.3 var(--font-sans); cursor: pointer; }
 .ops-kyc__toggle button[aria-pressed="true"] { background: var(--ui-band); color: var(--ops-ink-1); }
-.ops-kyc__stage { height: 560px; display: grid; place-items: center; overflow: auto; border-radius: 10px; background: var(--ops-bg-000); border: 1px solid var(--ops-hairline); }
-.ops-kyc__file { max-width: 100%; max-height: 100%; transition: transform 0.15s ease; transform-origin: center; }
-iframe.ops-kyc__file { width: 100%; height: 100%; border: 0; background: var(--ops-bg-000); }
+.ops-kyc__stage { height: min(640px, 70dvh); min-height: 360px; }
 .ops-kyc__placeholder { margin: 0; padding: 24px; max-width: 44ch; text-align: center; font: 400 14px/1.5 var(--font-sans); color: var(--ops-ink-3); }
 .ops-kyc__placeholder a { color: var(--ops-gold-300); }
 .ops-kyc__meta { margin: 0; font: 400 14px/1.4 var(--font-sans); color: var(--ops-ink-3); }
@@ -2957,3 +2954,23 @@ a.ops-today__country { text-decoration: none; }
 
 /* 15 Dec: "Breached 2 days 3 hours ago" is longer than the SLA column; the chip wraps inside it instead of running over the Issue column. */
 .ops-table .ops-cell .ops-pill--sla, .ops-pill--sla { white-space: normal; max-width: 100%; text-align: left; overflow-wrap: anywhere; border-radius: 14px; }
+
+/* 24 Dec (round 14): the shared document viewer (components/console/DocViewer.tsx). Images fit the stage; zoom grows the box and the stage scrolls or drags. */
+.docv { display: flex; flex-direction: column; gap: 8px; min-height: 0; height: 100%; }
+.docv__bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.docv__bar .sg-btn { height: auto; min-height: 44px; padding: 0 16px; width: auto; }
+.docv__zoom { min-width: 3.2em; text-align: center; font: 600 14px/1 var(--font-sans); color: var(--ops-ink-3); }
+.docv__pages { margin-left: auto; font: 600 14px/1 var(--font-sans); color: var(--ops-ink-3); }
+.docv__stage { flex: 1; min-height: 0; overflow: auto; border-radius: 10px; background: var(--ops-bg-000); border: 1px solid var(--ops-hairline); }
+.docv__stage:focus-visible { outline: 2px solid var(--ops-gold-300); outline-offset: 2px; }
+.docv__stage--zoomed { cursor: grab; touch-action: none; }
+.docv__img { display: block; object-fit: contain; max-width: none; transition: width 0.15s ease, height 0.15s ease, transform 0.15s ease; user-select: none; }
+.docv__note { margin: 0; padding: 24px; text-align: center; font: 400 14px/1.5 var(--font-sans); color: var(--ops-ink-3); }
+.docv__pdf { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 8px; width: max-content; min-width: 100%; box-sizing: border-box; }
+.docv__page { margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
+.docv__page canvas { display: block; background: #fff; box-shadow: var(--ops-lift); max-width: none; }
+.docv__page figcaption { text-align: center; font: 400 13px/1.3 var(--font-sans); color: var(--ops-ink-3); }
+.docv--drawer { height: calc(100dvh - 190px); min-height: 320px; }
+.ops-kyc__stage { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ops-kyc__stage > .docv { align-self: stretch; flex: 1; }
+.ops-kyc__stage > .ops-kyc__placeholder { border: 1px solid var(--ops-hairline); border-radius: 10px; background: var(--ops-bg-000); align-self: stretch; flex: 1; display: grid; place-items: center; max-width: none; }

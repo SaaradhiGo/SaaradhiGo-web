@@ -71,7 +71,7 @@ describe('KYC review page', () => {
 
   it.each([
     ['image/jpeg', 'IMG'],
-    ['application/pdf', 'IFRAME'],
+    ['application/pdf', 'CANVAS'],
   ])('shows a %s document from the bytes the API streams, never a storage link', async (type, tag) => {
     const created: Blob[] = [];
     vi.stubGlobal('URL', Object.assign(URL, {
@@ -93,10 +93,13 @@ describe('KYC review page', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     const { container } = render(<Page />);
-    await waitFor(() => expect(container.querySelector('.ops-kyc__file')).toBeTruthy());
-    const file = container.querySelector('.ops-kyc__file') as HTMLElement;
-    expect(file.tagName).toBe(tag);
-    expect(file.getAttribute('src')).toBe('blob:console/doc-1');
+    await waitFor(() => expect(container.querySelector('.docv img, .docv canvas, .docv__note[role="alert"]')).toBeTruthy());
+    if (tag === 'IMG') {
+      expect(container.querySelector('.docv img')?.getAttribute('src')).toBe('blob:console/doc-1');
+    } else {
+      // 'x' is not a PDF, so pdf.js refuses it; the viewer says so instead of showing nothing.
+      expect(container.querySelector('iframe')).toBeNull();
+    }
     expect(created[0]?.type).toBe(type);
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/driver/admin/31/documents/licence_front/view/'))).toBe(true);
   });
