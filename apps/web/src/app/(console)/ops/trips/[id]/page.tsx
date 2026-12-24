@@ -299,7 +299,7 @@ export default function TripDetailPage() {
         ? <Pill tone="bad">Failed</Pill>
         : cityTime(r.last_sent_at, cityTz),
     },
-    { key: 'pdf', label: 'PDF', width: '5rem', render: (r) => (r.pdf_path ? <button type="button" className="sg-link" onClick={() => { void openApiFile(r.pdf_path as string).catch(() => {}); }}>Open</button> : <span className="muted">—</span>) },
+    { key: 'pdf', label: 'PDF', width: '5rem', render: (r) => (r.pdf_path ? <button type="button" className="sg-link" onClick={() => { void openApiFile(`${r.pdf_path}?reveal=1`).catch((e) => setActionError(e instanceof ApiError && e.fromServer ? e.message : 'The receipt could not be opened.')); }}>Open</button> : <span className="muted">—</span>) },
   ];
 
   const tabs: RecordTab[] = [
