@@ -118,8 +118,9 @@ export default function KycReviewPage() {
 
   const [view, setView] = useState<View>({ status: 'idle' });
   // The documents opened on this page, as blob: URLs of the bytes the API streamed (24 Dec, owner:
-  // never a storage link). Kept until the page closes, so going back to one does not log a second open.
-  const links = useRef<Map<string, { url: string; pdf: boolean }>>(new Map());
+  // never a storage link). Kept for a few minutes, so going back to one does not log a second open,
+  // and fetched again after that, so a file the driver replaced meanwhile is not hidden.
+  const links = useRef<Map<string, { url: string; pdf: boolean; until: number }>>(new Map());
   useEffect(() => {
     const opened = links.current;
     return () => { opened.forEach(({ url }) => URL.revokeObjectURL(url)); opened.clear(); };
@@ -223,12 +224,13 @@ export default function KycReviewPage() {
     setRotation(0); setZoom(1);
     if (!doc || driverId === undefined || !docViewable) { setView({ status: 'idle' }); return; }
     const cached = links.current.get(currentDocId);
-    if (cached) { setView({ status: 'ready', ...cached }); return; }
+    if (cached && cached.until > Date.now()) { setView({ status: 'ready', url: cached.url, pdf: cached.pdf }); return; }
+    if (cached) { URL.revokeObjectURL(cached.url); links.current.delete(currentDocId); }
     let live = true;
     setView({ status: 'loading' });
     apiDownload(documentViewPath(driverId, doc)).then(({ blob }) => {
       const opened = { url: URL.createObjectURL(blob), pdf: blob.type === 'application/pdf' };
-      links.current.set(currentDocId, opened);
+      links.current.set(currentDocId, { ...opened, until: Date.now() + 4 * 60_000 });
       if (live) setView({ status: 'ready', ...opened });
     }).catch((err) => { if (live) setView({ status: 'error', message: message(err, 'The document could not be opened.') }); });
     return () => { live = false; };
