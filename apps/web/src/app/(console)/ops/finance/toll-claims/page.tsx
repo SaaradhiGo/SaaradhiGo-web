@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, openApiFile } from '@/lib/api';
 import { refFrom } from '@/lib/refs';
 import { stamp } from '@/lib/consoleTime';
 import { FinanceNav } from '@/components/console/finance';
@@ -85,11 +85,10 @@ export default function TollClaimsPage() {
 
   async function receipt(c: Claim) {
     try {
-      const d = await api.get<{ url: string | null }>(`/driver/admin/toll-claims/${c.id}/receipt/`);
-      if (d.url) window.open(d.url, '_blank', 'noopener');
-      else setNote('The receipt could not be opened.');
-    } catch {
-      setNote('The receipt could not be opened.');
+      // 24 Dec: the photo comes through the signed-in API; a storage link never reaches the console.
+      await openApiFile(`/driver/admin/toll-claims/${c.id}/receipt/`);
+    } catch (e) {
+      setNote(e instanceof ApiError && e.fromServer ? e.message : 'The receipt could not be opened.');
     }
   }
 
