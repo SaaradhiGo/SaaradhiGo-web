@@ -438,6 +438,25 @@ export async function apiDownload(path: string, who: Who = 'staff'): Promise<{ b
 }
 
 /**
+ * Open a file the API streams (a receipt PDF) in a new tab, from this site, never a storage link
+ * (24 Dec, owner). The tab is opened before the wait so a popup blocker allows it.
+ */
+export async function openApiFile(path: string, who: Who = 'staff'): Promise<void> {
+  const tab = typeof window === 'undefined' ? null : window.open('', '_blank');
+  if (tab) tab.opener = null;
+  try {
+    const { blob } = await apiDownload(path, who);
+    const url = URL.createObjectURL(blob);
+    if (tab) tab.location.href = url;
+    else window.location.assign(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}
+
+/**
  * 29 Nov (review): public, rider and driver pages call the API through this, never `api`. No token
  * means the rider's session when there is one, else none: never the console's. `api.get(path)`
  * with no token is the console's session, which is how the booking page once reached /api/staff

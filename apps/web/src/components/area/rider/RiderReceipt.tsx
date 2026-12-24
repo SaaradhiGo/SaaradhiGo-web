@@ -1,5 +1,6 @@
 'use client';
 
+import { ApiError } from '@/lib/api';
 import { oneLine } from '@/lib/money';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -7,7 +8,7 @@ import { useLocale } from '@/i18n/LocaleProvider';
 import { useTr } from '@/i18n/website';
 import { formatPlate } from '@/lib/booking';
 import { clock, dateLabel, money } from '@/lib/area/format';
-import { type Trip, className, lockedFare, paidFare, rateTrip, receiptPdf, trip as loadTrip } from '@/lib/area/rider';
+import { type Trip, className, lockedFare, paidFare, openReceipt, rateTrip, trip as loadTrip } from '@/lib/area/rider';
 import { useLoad } from '@/lib/area/useLoad';
 import { fetchProfile, readSessionUser } from '@/lib/publicAuth';
 import { IBack, IDownload, IHelp, IUser } from '../icons';
@@ -69,11 +70,10 @@ export function RiderReceipt({ id }: { id: string }) {
 
   async function pdf() {
     try {
-      const r = await receiptPdf(id);
-      if (r.pdf_url) window.open(r.pdf_url, '_blank', 'noopener');
-      else setNote(tr('The receipt is not ready yet.'));
-    } catch {
-      setNote(tr('The receipt is not ready yet.'));
+      await openReceipt(id);
+    } catch (e) {
+      // The server's own words when it wrote some (a held receipt), else the general note.
+      setNote(e instanceof ApiError && e.fromServer ? e.message : tr('The receipt is not ready yet.'));
     }
   }
 

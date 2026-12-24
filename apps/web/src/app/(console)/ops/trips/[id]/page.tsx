@@ -6,7 +6,7 @@ import { PageButtonLink, PageLink } from '@/components/console/PageLink';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, api, openApiFile } from '@/lib/api';
 import { can, currentScope, getCachedAccess, useAdminAccess } from '@/lib/adminScope';
 import { ISSUE_LABEL, PRIORITIES, PRIORITY_LABEL } from '@/lib/supportDesk';
 import { timeZoneFor } from '@/lib/consoleTime';
@@ -104,7 +104,8 @@ type TripDetail = {
     id: number; receipt_number: string; version: number;
     total_fare: string; gst_amount: string; sent_to_email: string;
     last_sent_at: string | null; send_failure_reason: string | null;
-    pdf_url: string | null;
+    /** The API path that streams the PDF; never a storage link (24 Dec). */
+    pdf_available?: boolean; pdf_path?: string | null;
   }>;
   chat: { total: number; messages: Array<{ id: number; sender_role: string; body: string; is_system: boolean; created_at: string | null }> };
   driver_cancellations: Array<{ id: number; reason: string; note: string; created_at: string | null }>;
@@ -298,7 +299,7 @@ export default function TripDetailPage() {
         ? <Pill tone="bad">Failed</Pill>
         : cityTime(r.last_sent_at, cityTz),
     },
-    { key: 'pdf', label: 'PDF', width: '5rem', render: (r) => (r.pdf_url ? <a href={r.pdf_url} target="_blank" rel="noopener noreferrer">Open</a> : <span className="muted">—</span>) },
+    { key: 'pdf', label: 'PDF', width: '5rem', render: (r) => (r.pdf_path ? <button type="button" className="sg-link" onClick={() => { void openApiFile(`${r.pdf_path}?reveal=1`).catch((e) => setActionError(e instanceof ApiError && e.fromServer ? e.message : 'The receipt could not be opened.')); }}>Open</button> : <span className="muted">—</span>) },
   ];
 
   const tabs: RecordTab[] = [

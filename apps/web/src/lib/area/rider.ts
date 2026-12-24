@@ -1,7 +1,7 @@
 'use client';
 
 import { areaDelete, areaGet, areaPatch, areaPost, areaToken } from './api';
-import { RIDE_DRAFT_PREFIX } from '@/lib/api';
+import { RIDE_DRAFT_PREFIX, openApiFile } from '@/lib/api';
 import { normalisePhone, verifyPhoneForSignup } from '@/lib/publicAuth';
 import { rideBlurbKey, vehicleClassLabel } from '@/lib/vehicles';
 
@@ -174,8 +174,9 @@ export async function tripDriver(id: string | number) {
   );
 }
 
-export async function receiptPdf(id: string | number) {
-  return areaGet<{ pdf_url?: string | null }>(`/ride/trip/${id}/receipt/pdf/`);
+/** Open the trip's receipt PDF, streamed by the API (never a storage link). */
+export async function openReceipt(id: string | number) {
+  return openApiFile(`/ride/trip/${id}/receipt/file/`, 'rider');
 }
 
 export async function rateTrip(id: string | number, score: number) {
