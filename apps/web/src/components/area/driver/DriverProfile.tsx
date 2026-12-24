@@ -23,6 +23,7 @@ import { useArea } from '../useArea';
 import { DriverTop, useDriver } from './parts';
 import { item, useRequirementsLoad } from './profile/shared';
 import type { Car } from './setup/steps';
+import { useApiImage } from '@/lib/useApiImage';
 
 const TONE: Record<StepStatus, string> = { done: 'apill--ok', in_review: 'apill--warn', todo: 'apill--neu', action: 'apill--err' };
 const VERIFY: Record<string, string> = {
@@ -118,7 +119,7 @@ export function DriverProfile() {
   const p = data?.personal;
   const id = data?.identity;
   const pm = data?.payout_method;
-  const photo = p?.photo ?? null;
+  const photo = useApiImage(p?.photo, 'rider');
   // The approved photo, or the initials when there is none or it does not load (11 Nov).
   const [faceBroken, setFaceBroken] = useState<string | null>(null);
   const vehicleFiles = documentRows(data).filter((f) => f.vehicle);

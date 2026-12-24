@@ -64,10 +64,10 @@ test('the retired Cloudflare R2 storage is no longer allowed', () => {
   assert.ok(!policy.includes('r2.cloudflarestorage.com'));
 });
 
-test('S3 images in Mumbai (documents, driver and handover photos) are allowed as images only', () => {
+test('no storage host anywhere: documents and photos come through the API as blob: URLs (24 Dec)', () => {
   const policy = contentSecurityPolicy({ NEXT_PUBLIC_API_BASE_URL: 'https://api.example.test/api/v1' });
-  assert.ok(directive(policy, 'img-src').includes('https://*.s3.ap-south-1.amazonaws.com'));
-  assert.ok(!directive(policy, 'connect-src').includes('amazonaws.com'));
+  assert.ok(!policy.includes('amazonaws.com'));
+  assert.ok(directive(policy, 'img-src').includes('blob:'));
 });
 
 test('KYC PDFs open in a frame from the API stream (blob:), never from S3', () => {
