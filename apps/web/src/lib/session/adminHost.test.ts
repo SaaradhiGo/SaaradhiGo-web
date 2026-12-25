@@ -17,10 +17,12 @@ describe('admin.saaradhigo.com (20 Nov)', () => {
 
   it('treats the admin host of every environment as the console (10 Dec)', () => {
     expect(adminHostDecision('admin.qa.saaradhigo.com', '/', '')).toEqual({ kind: 'redirect', to: '/ops' });
-    expect(adminHostDecision('admin.saaradhigo.in', '/', '')).toEqual({ kind: 'redirect', to: '/ops' });
+    expect(adminHostDecision('admin.us.saaradhigo.com', '/', '')).toEqual({ kind: 'redirect', to: '/ops' });
     expect(adminHostDecision('admin.qa.saaradhigo.com', '/ops/live', '')).toEqual({ kind: 'next' });
     expect(adminHostDecision('admin.qa.saaradhigo.com', '/privacy', '')).toEqual({ kind: 'redirect', to: 'https://www.qa.saaradhigo.com/privacy' });
-    expect(adminHostDecision('admin.saaradhigo.in', '/privacy', '')).toEqual({ kind: 'redirect', to: 'https://www.saaradhigo.in/privacy' });
+    expect(adminHostDecision('admin.us.saaradhigo.com', '/privacy', '')).toEqual({ kind: 'redirect', to: 'https://www.us.saaradhigo.com/privacy' });
+    // Round 17: saaradhigo.in was never ours.
+    expect(adminHostDecision('admin.saaradhigo.in', '/', '')).toBeNull();
     expect(adminHostDecision('admin.qa.saaradhigo.com', '/safety-ops/incidents/14', '')).toEqual({ kind: 'redirect', to: '/ops/safety-ops/incidents/14' });
     expect(adminHostDecision('admin.saaradhigo.com', '/live-ops', '?city=HYD')).toEqual({ kind: 'redirect', to: '/ops/live-ops?city=HYD' });
     expect(adminHostDecision('admin.example.com', '/', '')).toBeNull();
