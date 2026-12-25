@@ -1,7 +1,7 @@
 /**
  * Which API host serves a market (Phase 3, two-country deployments). The backend lists them at
  * `<api>/markets/`; this server asks, keeps the answer ~5 min, and trusts only https hosts under
- * saaradhigo.com / saaradhigo.in. Any failure (or a 404 before the endpoint ships) uses a built-in list.
+ * saaradhigo.com (round 17: saaradhigo.in was never ours). Any failure (or a 404 before the endpoint ships) uses a built-in list.
  */
 import { IS_PRODUCTION } from '@/lib/consoleEnv';
 
@@ -17,14 +17,14 @@ export function parseMarket(v: string | null | undefined): MarketCode | null {
   return c === 'IN' || c === 'US' ? c : null;
 }
 
-/** An api_base is accepted only as https on a saaradhigo.com / .in host. */
+/** An api_base is accepted only as https on a saaradhigo.com host. */
 export function allowedApiBase(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   try {
     const u = new URL(raw);
     const h = u.hostname.toLowerCase();
     if (u.protocol !== 'https:' || u.username || u.password) return null;
-    if (!(h.endsWith('.saaradhigo.com') || h.endsWith('.saaradhigo.in'))) return null;
+    if (!h.endsWith('.saaradhigo.com')) return null;
     return `${u.origin}${u.pathname}`.replace(/\/$/, '');
   } catch {
     return null;
@@ -33,7 +33,7 @@ export function allowedApiBase(raw: unknown): string | null {
 
 export function fallbackBase(market: MarketCode, production = IS_PRODUCTION): string {
   if (!production) return configured();
-  return market === 'US' ? 'https://api.saaradhigo.com/api/v1' : 'https://api.saaradhigo.in/api/v1';
+  return market === 'US' ? 'https://api.us.saaradhigo.com/api/v1' : 'https://api.saaradhigo.com/api/v1';
 }
 
 let cache: { at: number; bases: Partial<Record<MarketCode, string>> } | null = null;

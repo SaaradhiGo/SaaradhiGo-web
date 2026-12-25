@@ -17,7 +17,7 @@ export type HostDecision = { kind: 'redirect'; to: string } | { kind: 'next' } |
  * public pages go to the same environment's www host.
  */
 function adminHost(h: string): boolean {
-  return ADMIN_HOSTS.includes(h) || /^admin\.([a-z0-9-]+\.)*saaradhigo\.(com|in)$/.test(h);
+  return ADMIN_HOSTS.includes(h) || /^admin\.([a-z0-9-]+\.)*saaradhigo\.com$/.test(h);
 }
 
 export function adminHostDecision(host: string | null, pathname: string, search: string): HostDecision {

@@ -11,8 +11,8 @@ ENV_NAME="$1"
 if [ "$ENV_NAME" = "qa" ]; then
   REPO=saaradhigo-qa/web; SSM=/saaradhigo/qa; SITE=https://www.qa.saaradhigo.com; API=api.qa.saaradhigo.com
 else
-  # India production is on saaradhigo.in (Srini, 9 Dec; backend #357).
-  REPO=saaradhigo/web; SSM=/saaradhigo/production; SITE=https://www.saaradhigo.in; API=api.saaradhigo.in
+  # India production is on saaradhigo.com, the US on us.saaradhigo.com (round 17: saaradhigo.in was never ours).
+  REPO=saaradhigo/web; SSM=/saaradhigo/production; SITE=https://www.saaradhigo.com; API=api.saaradhigo.com
 fi
 URI="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com/${REPO}"
 TAG="${ENV_NAME}-${GITHUB_SHA}"
