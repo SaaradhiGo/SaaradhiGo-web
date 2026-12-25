@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the web image for one AWS environment (linux/amd64 + linux/arm64; Next.js bakes the
+# Build the web image for one AWS environment (linux/arm64, natively on the arm64 runner; Next.js bakes the
 # NEXT_PUBLIC_* URLs in, so QA and production images differ), record its digest in SSM, then roll
 # it out: QA runs the server's deploy.sh through SSM Run Command; production refreshes the app group
 # (backend + web on the same instances) and rolls back to the previous digest if that or the smoke
@@ -40,12 +40,14 @@ if [ -z "$DIGEST" ] || [ "$DIGEST" = "None" ]; then
     | jq -r '.[] | (.[0] | split("/") | last) as $k | select($k | startswith("NEXT_PUBLIC_"))
              | "export \($k)=\(.[1] | @sh)"' > "$PUBLIC_ENV"
   echo "web ($ENV_NAME) build values: $(cut -d= -f1 "$PUBLIC_ENV" | sed 's/^export //' | sort | tr '\n' ' ')" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-  # The arm64 half runs under QEMU, where npm ci froze for an hour (16 and 18 Dec). Layers are cached
-  # in the GitHub Actions cache (per environment), so npm ci only runs when package-lock.json
-  # changes; each attempt is capped at 25 minutes and a frozen attempt is retried once.
+  # QA and production are Graviton, so the image is linux/arm64 only, built natively on GitHub's
+  # arm64 runner (ops-console.yml). The old QEMU arm64 half froze npm ci (16 and 18 Dec) and crashed
+  # Node with "Illegal instruction" (24 Dec). Layers are cached per environment in the GitHub
+  # Actions cache; each attempt is capped at 25 minutes and a failed attempt is retried once.
+  [ "$(uname -m)" = "aarch64" ] || { echo "::error::build on an arm64 runner (no QEMU)"; exit 1; }
   build() {
     timeout --signal=INT --kill-after=60 25m docker buildx build apps/web -f apps/web/Dockerfile.production \
-      --platform linux/amd64,linux/arm64 --provenance=false \
+      --platform linux/arm64 --provenance=false \
       --cache-from "type=gha,scope=web-$ENV_NAME" --cache-to "type=gha,scope=web-$ENV_NAME,mode=max" \
       --secret "id=public_env,src=$PUBLIC_ENV" \
       --build-arg "PUBLIC_ENV_SHA=$(sha256sum "$PUBLIC_ENV" | cut -c1-16)" \
