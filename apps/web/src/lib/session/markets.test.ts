@@ -69,14 +69,14 @@ describe('the market kept with the session', () => {
   it('a US sign-in calls the US host and keeps the market in a cookie', async () => {
     const urls: string[] = []; stub(urls);
     const res = await call('/auth/login/', { 'x-sg-market': 'US' });
-    expect(urls).toContain('https://api.saaradhigo.com/api/v1/auth/login/');
+    expect(urls).toContain('https://api.us.saaradhigo.com/api/v1/auth/login/');
     expect(res.cookies.get(MARKET_COOKIE)?.value).toBe('US');
   });
 
   it('later calls use the cookie, and a header is ignored once signed in', async () => {
     const urls: string[] = []; stub(urls);
     await call('/rider/trips/', { 'x-sg-market': 'IN' }, { [MARKET_COOKIE]: 'US', [COOKIES.rider.at]: jwt }, 'GET');
-    expect(urls).toEqual(['https://api.qa.saaradhigo.com/api/v1/markets/', 'https://api.saaradhigo.com/api/v1/rider/trips/']);
+    expect(urls).toEqual(['https://api.qa.saaradhigo.com/api/v1/markets/', 'https://api.us.saaradhigo.com/api/v1/rider/trips/']);
   });
 
   it('sign-out clears the market', async () => {
