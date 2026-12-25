@@ -292,7 +292,9 @@ jobs:
     name: deploy QA (AWS ap-south-1)
     needs: [secret-scan, verify, console-sweep, web-image-arm64]
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    runs-on: ubuntu-latest
+    # Native arm64 runner: QA and production are Graviton, and the old QEMU arm64 half crashed
+    # Node with "Illegal instruction" (exit 132; QA deploys 24 Dec, attempts 1 and 2).
+    runs-on: ubuntu-24.04-arm
     # Two capped 25-minute build attempts (.github/scripts/aws-web-deploy.sh) plus the server restart.
     timeout-minutes: 85
     environment: qa
@@ -324,14 +326,12 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      - uses: docker/setup-qemu-action@v3
-        if: steps.preflight.outputs.configured == 'true'
       - uses: docker/setup-buildx-action@v3
         if: steps.preflight.outputs.configured == 'true'
       # Lets the build script's docker buildx use the GitHub Actions layer cache (type=gha).
       - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124  # v3
         if: steps.preflight.outputs.configured == 'true'
-      - name: Build (amd64 + arm64), record the digest, restart the QA stack
+      - name: Build (arm64), record the digest, restart the QA stack
         if: steps.preflight.outputs.configured == 'true'
         run: .github/scripts/aws-web-deploy.sh qa
 
@@ -344,7 +344,9 @@ jobs:
     name: deploy production-in (AWS ap-south-1)
     needs: [secret-scan, verify, console-sweep, web-image-arm64]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PRODUCTION_DEPLOY_ENABLED == 'true'
-    runs-on: ubuntu-latest
+    # Native arm64 runner: QA and production are Graviton, and the old QEMU arm64 half crashed
+    # Node with "Illegal instruction" (exit 132; QA deploys 24 Dec, attempts 1 and 2).
+    runs-on: ubuntu-24.04-arm
     # Two capped 25-minute build attempts, the app-group roll and a possible roll back.
     timeout-minutes: 120
     environment: production-in
@@ -377,13 +379,11 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ap-south-1
-      - uses: docker/setup-qemu-action@v3
-        if: steps.preflight.outputs.configured == 'true'
       - uses: docker/setup-buildx-action@v3
         if: steps.preflight.outputs.configured == 'true'
       # Lets the build script's docker buildx use the GitHub Actions layer cache (type=gha).
       - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124  # v3
         if: steps.preflight.outputs.configured == 'true'
-      - name: Build (amd64 + arm64), record the digest, roll the app group, smoke, roll back on failure
+      - name: Build (arm64), record the digest, roll the app group, smoke, roll back on failure
         if: steps.preflight.outputs.configured == 'true'
         run: .github/scripts/aws-web-deploy.sh prod
