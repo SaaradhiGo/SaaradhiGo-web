@@ -43,7 +43,10 @@ export function AddSpecialArea({ parent }: { parent: Zone }) {
   const body = useMemo<DraftBody | null>(() => (place ? {
     kind: 'special', zone: parent.id, special_kind: kind, place_ref: place.ref, shape,
     ...(shape === 'circle' ? { radius_m: radius } : {}),
-  } : null), [parent.id, kind, place, shape, radius]);
+    // Extending is sent to draft/ too: the server then checks the extended area and drops
+    // its "outside" problem, so Save unlocks only for an extension it accepts.
+    ...(extending ? { extend_parent: true } : {}),
+  } : null), [parent.id, kind, place, shape, radius, extending]);
   const { draft, error: draftError, fresh } = useDraft(body);
 
   const special = draft?.special ?? null;

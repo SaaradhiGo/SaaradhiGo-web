@@ -29,7 +29,9 @@ beforeEach(() => {
     if (body) posts.push({ url: u, body });
     const data = u.includes('places') ? { credit: 'OSM', places: [{ ref: 'osm:W1', name: 'Rajiv Gandhi Airport', kind: 'airport', detail: 'aerodrome', centre: { lat: 17.24, lng: 78.43 }, has_boundary: true }] }
       : u.includes('draft') ? {
-        values: { code: 'IN-TG-HYD-AIR', name: 'Hyderabad airport' }, geometry: SQUARE, official_geometry: SQUARE, area_km2: 22, vertex_count: 4, credit: 'OSM', new_city_node: false, problems: [],
+        values: { code: 'IN-TG-HYD-AIR', name: 'Hyderabad airport' }, geometry: SQUARE, official_geometry: SQUARE, area_km2: 22, vertex_count: 4, credit: 'OSM', new_city_node: false,
+        // As the server: outside and not extending is a problem; extending drops it.
+        problems: inside || body?.extend_parent ? [] : [{ code: 'OUTSIDE_PARENT', message: 'Rajiv Gandhi Airport is outside Hyderabad.' }],
         special: { inside, parent: { id: 3, code: 'IN-TG-HYD', name: 'Hyderabad' }, extend: inside ? null : { zone_id: 3, zone_code: 'IN-TG-HYD', zone_name: 'Hyderabad', geometry: SQUARE, added_km2: 40 } },
       }
         : u.includes('preview') ? { kind: 'special', trips_scanned: 90, trips_moved: 31, riders_affected: 0, transitions: [], cards: [], drivers_whose_city_would_change: null }
@@ -54,7 +56,8 @@ describe('add special area', () => {
     expect(save().disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Extend Hyderabad to include it' }));
     expect(screen.getByTestId('map').textContent).toBe('area,proposed,special');
-    expect(save().disabled).toBe(false);
+    await waitFor(() => expect(posts.some((p) => p.url.includes('draft') && p.body.extend_parent === true)).toBe(true));
+    await waitFor(() => expect(save().disabled).toBe(false));
     fireEvent.click(save());
     expect(await screen.findByText('riders affected')).toBeTruthy();
     expect(screen.queryByText(/drivers/)).toBeNull();

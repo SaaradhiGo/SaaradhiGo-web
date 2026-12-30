@@ -33,7 +33,7 @@ export type DraftBody =
   | { kind: 'city'; country: CountryCode; state: string; refs: string[]; geometry?: Geometry }
   | {
     kind: 'special'; zone: number; special_kind: SpecialKind; place_ref: string;
-    shape: 'boundary' | 'circle'; radius_m?: number; geometry?: Geometry;
+    shape: 'boundary' | 'circle'; radius_m?: number; geometry?: Geometry; extend_parent?: boolean;
   };
 
 export type DraftResult = {
