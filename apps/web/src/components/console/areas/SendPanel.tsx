@@ -42,7 +42,7 @@ export function SendPanel({ preview, error, send, blocked }: {
     <section className="ops-card sa-impact" aria-label="Impact preview">
       <header className="sa-impact__head">
         <h2>Impact preview</h2>
-        <ApprovalLabel />
+        <ApprovalLabel outlook={preview?.approval} />
       </header>
       {error ? (
         <div className="ops-note ops-note--warn" role="status"><b>The preview could not be worked out.</b> {error}</div>

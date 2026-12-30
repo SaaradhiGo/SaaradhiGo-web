@@ -64,6 +64,8 @@ export type AreaPreview = {
   transitions: { from: string | null; to: string | null; trips: number }[];
   cards: { id?: number; zone?: string; vehicle_type_name?: string }[];
   drivers_whose_city_would_change: number | null;
+  /** Who can approve this request (round 18): the console's approval label reads it. */
+  approval?: { self_approval: boolean; other_checkers: number };
 };
 
 export type Overrides = Partial<Record<'name' | 'code' | 'currency' | 'timezone_name' | 'distance_unit' | 'tax_mode', string>>;

@@ -20,11 +20,12 @@ vi.mock('@/lib/adminScope', async (importActual) => {
 const SQUARE = { type: 'Polygon', coordinates: [[[-114.5, 42.5], [-114.4, 42.5], [-114.4, 42.6], [-114.5, 42.5]]] };
 const city = (ref: string, name: string, extra = {}) => ({ ref, name, kind: 'city', detail: 'City · Idaho', centre: { lat: 42, lng: -114 }, covered_by: null, ...extra });
 let selfOn = true;
+let outlook: { self_approval: boolean; other_checkers: number } | undefined = { self_approval: true, other_checkers: 0 };
 let problems: { code: string; message: string }[] = [];
 const posts: { url: string; body: Record<string, unknown> }[] = [];
 
 beforeEach(() => {
-  selfOn = true; problems = []; posts.length = 0;
+  selfOn = true; outlook = { self_approval: true, other_checkers: 0 }; problems = []; posts.length = 0;
   document.cookie = 'sg-staff-in=1; path=/';
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const u = decodeURIComponent(String(url));
@@ -37,7 +38,7 @@ beforeEach(() => {
             values: { code: 'US-ID-TWF', name: 'Twin Falls area', country: 'US', state_code: 'ID', city: 'Twin Falls', zone_type: 'city', parent: null, priority: 10, currency: 'USD', timezone_name: 'America/Boise', distance_unit: 'mi', tax_mode: 'additive', geo_node: null },
             geometry: SQUARE, official_geometry: SQUARE, area_km2: 142, vertex_count: 10, credit: 'US Census TIGER/Line', new_city_node: false, problems, special: null,
           }
-            : u.includes('/preview/') ? { kind: 'city', trips_scanned: 40, trips_moved: 3, riders_affected: 2, transitions: [], cards: [], drivers_whose_city_would_change: 14 }
+            : u.includes('/preview/') ? { kind: 'city', trips_scanned: 40, trips_moved: 3, riders_affected: 2, transitions: [], cards: [], drivers_whose_city_would_change: 14, approval: outlook }
               : u.includes('/create/') ? { state: 'pending_approval', approval_request: { id: 77, status: 'requested' }, duplicate: false }
                 : u.includes('self-approval') ? { on: selfOn }
                   : [];
@@ -78,7 +79,17 @@ describe('add service area', () => {
     expect(create.body).toEqual({ kind: 'city', country: 'US', state: 'ID', refs: ['tiger:1', 'tiger:2'], reason: 'Launching Twin Falls' });
   });
 
+  it('names the other checkers when the server says someone else approves it', async () => {
+    outlook = { self_approval: false, other_checkers: 1 };
+    await toBoundary();
+    await waitFor(() => expect(save().disabled).toBe(false));
+    fireEvent.click(save());
+    expect(await screen.findByText('Another admin approves this (1 can); self-approval applies only when nobody else can')).toBeTruthy();
+    expect(screen.queryByText('You can approve this yourself (self-approval is on until launch)')).toBeNull();
+  });
+
   it('says a second admin is needed when self-approval is off', async () => {
+    outlook = undefined;
     selfOn = false;
     await toBoundary();
     await waitFor(() => expect(save().disabled).toBe(false));
