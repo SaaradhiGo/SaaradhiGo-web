@@ -73,7 +73,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       // Markets, flags, app versions, notices, settings and integrations (module 15).
       { href: '/ops/settings', label: 'Countries and cities', Icon: Cog, need: PAGE_NEEDS.platform },
-      { href: '/ops/zones', label: 'Zones', Icon: MapPin, need: PAGE_NEEDS.zones },
+      { href: '/ops/zones', label: 'Service areas', Icon: MapPin, need: PAGE_NEEDS.zones },
       // Commission and fare cards (module 8). Readable with `zone.read`.
       { href: '/ops/pricing/fee-plans', label: 'Pricing and fees', Icon: Percent, need: PAGE_NEEDS.pricing },
       { href: '/ops/settings/integrations', label: 'Integrations and apps', Icon: Cog, need: ['platform.integrations.read', 'platform.read'] },

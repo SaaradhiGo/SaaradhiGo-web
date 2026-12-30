@@ -16,10 +16,12 @@ import { plural } from '@/lib/plural';
  * same function quoting uses, once under today's zones and once under the draft. A draft
  * the server refuses is shown with the server's reason, as it is drawn.
  */
-export function ImpactPanel({ result, state, currency }: {
+export function ImpactPanel({ result, state, currency, special = false }: {
   result: ImpactResult | null;
   state: 'idle' | 'loading' | 'error';
   currency: string;
+  /** A special area never changes a driver's home area, so that figure is left out. */
+  special?: boolean;
 }) {
   const symbol = currencySymbol(currency);
 
@@ -70,7 +72,7 @@ export function ImpactPanel({ result, state, currency }: {
       ) : null}
 
       <dl className="ops-facts zn-impact__facts">
-        <div><dt>Drivers whose recent pickups would be in another city</dt><dd>{result.drivers_whose_city_would_change.toLocaleString('en')}</dd></div>
+        {special ? null : <div><dt>Drivers whose recent pickups would be in another city</dt><dd>{result.drivers_whose_city_would_change.toLocaleString('en')}</dd></div>}
         <div><dt>Pickups scanned</dt><dd>{result.trips_scanned.toLocaleString('en')}{result.truncated ? ' (most recent; capped)' : ''}</dd></div>
         {result.trips_in_progress_now > 0 ? (
           <div><dt>Trips in this zone right now</dt><dd>{result.trips_in_progress_now.toLocaleString('en')}</dd></div>

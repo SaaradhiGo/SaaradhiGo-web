@@ -18,6 +18,7 @@ import { PageLink } from '@/components/console/PageLink';
 import { RecordPanel, type RecordTab } from '@/components/console/kit/RecordPanel';
 import { ZoneMap, type MapZone, type PointMark } from '@/components/console/zones/ZoneMap';
 import { ZoneEditor } from '@/components/console/zones/ZoneEditor';
+import { ApprovalLabel } from '@/components/console/areas/parts';
 import { PointTester } from '@/components/console/zones/PointTester';
 import { ZoneAreas } from '@/components/console/zones/ZoneAreas';
 import {
@@ -30,7 +31,7 @@ import { classWord } from '@/lib/pricingWords';
  * editor that proposes a change.
  *
  * EVERY WRITE HERE IS A REQUEST. "Draft a change", "Deactivate", "Reactivate" and "Restore"
- * each raise a `zone.change` request a different admin approves; the page shows the request
+ * each raise a `zone.change` request decided in Approvals; the page shows the request
  * number and the zone stays as it is until then. A deactivation is refused while a trip in
  * the zone is live, and says so.
  */
@@ -134,7 +135,7 @@ export default function ZoneDetailPage() {
   if (notFound) {
     return (
       <>
-        <p className="ops-record-page__back"><Link href="/ops/zones">All zones</Link></p>
+        <p className="ops-record-page__back"><Link href="/ops/zones">All service areas</Link></p>
         <PageHead title="Zone" />
         <Empty title="No such zone" detail="It does not exist, or it is outside your scope." />
       </>
@@ -143,7 +144,7 @@ export default function ZoneDetailPage() {
   if (error) {
     return (
       <>
-        <p className="ops-record-page__back"><Link href="/ops/zones">All zones</Link></p>
+        <p className="ops-record-page__back"><Link href="/ops/zones">All service areas</Link></p>
         <PageHead title="Zone" />
         <ErrorState title="The zone could not be loaded" detail={error} onRetry={() => void load()} />
       </>
@@ -152,7 +153,7 @@ export default function ZoneDetailPage() {
   if (!zone) {
     return (
       <>
-        <p className="ops-record-page__back"><Link href="/ops/zones">All zones</Link></p>
+        <p className="ops-record-page__back"><Link href="/ops/zones">All service areas</Link></p>
         <PageHead title="Zone" />
         <div className="ops-skel-rows" aria-busy="true" aria-live="polite">
           <span className="sr-only">Loading the zone</span>
@@ -196,7 +197,7 @@ export default function ZoneDetailPage() {
       key: 'map', label: 'Map & shape',
       content: drafting ? (
         <ZoneEditor
-          zone={zone} zones={all} cities={[]}
+          zone={zone} zones={all}
           onSent={(text) => { setNotice({ text, kind: text.startsWith('Sent for approval') ? 'pending' : 'done' }); setDrafting(false); void load(); }}
           onCancel={() => setDrafting(false)}
         />
@@ -295,7 +296,7 @@ export default function ZoneDetailPage() {
 
   return (
     <>
-      <p className="ops-record-page__back"><Link href="/ops/zones">All zones</Link></p>
+      <p className="ops-record-page__back"><Link href="/ops/zones">All service areas</Link></p>
       {notice ? (
         <div className={notice.kind === 'pending' ? 'ops-confirm mb-4' : 'alert-success mb-4'} role="status">
           <b>{notice.text}</b>
@@ -327,6 +328,7 @@ export default function ZoneDetailPage() {
         </div>
       ) : null}
 
+      {may ? <ApprovalLabel /> : null}
       <div className="ops-record-page ops-record-page--wide">
         <RecordPanel
           label="Zone"
@@ -336,6 +338,9 @@ export default function ZoneDetailPage() {
           status={zone.is_active ? <Pill tone="good">Active</Pill> : <Pill tone="neutral">Inactive</Pill>}
           actions={may ? (
             <>
+              {zone.zone_type === 'city' && zone.is_active ? (
+                <Link href={`/ops/zones/${zone.id}/special`} className="sg-btn sg-btn--secondary sg-btn--sm">Add special area</Link>
+              ) : null}
               <button type="button" className="sg-btn sg-btn--primary sg-btn--sm" onClick={() => setDrafting((d) => !d)} aria-expanded={drafting}>
                 {drafting ? 'Close the draft' : 'Draft a change…'}
               </button>

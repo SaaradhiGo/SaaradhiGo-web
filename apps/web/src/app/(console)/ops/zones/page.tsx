@@ -9,7 +9,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { useAdminAccess, withScope } from '@/lib/adminScope';
 import { stamp } from '@/lib/consoleTime';
-import { canDraftZones, outerRings, requestWords, TYPE_WORDS, type PendingRequest, type Zone } from '@/lib/zones';
+import { canDraftZones, outerRings, requestWords, type PendingRequest, type Zone } from '@/lib/zones';
+import { coversOf, groupAreas, isSpecial, specialKindWord } from '@/lib/areaBuilder';
+import { ApprovalLabel } from '@/components/console/areas/parts';
 import { PageLink } from '@/components/console/PageLink';
 import { ZoneMap, type MapZone } from '@/components/console/zones/ZoneMap';
 import { ListPage, type ListColumn } from '@/components/console/kit/ListPage';
@@ -20,8 +22,7 @@ import { FitBox } from '@/components/console/ui';
  * Service zones: a searchable list paged on the server, beside the map of every zone in scope.
  *
  * READ FIRST, CHANGE BY REQUEST. A zone opens to its polygon, settings, history and pending
- * requests. Creating or changing a zone is a request that a second admin approves
- * (`zone.change`, decided in Approvals); nothing on this page edits a polygon directly. Fares and
+ * requests. Creating or changing a zone is a request (`zone.change`, decided in Approvals); nothing on this page edits a polygon directly. Fares and
  * commission are under Pricing.
  *
  * The server pages the zones (limit and offset) but cannot search or filter them, so a search or
@@ -91,16 +92,16 @@ export default function ZonesPage() {
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (all ?? []).filter((z) => !hiddenCityName(z.city, access?.scopes ?? []) && (view === 'active' ? z.is_active : view === 'inactive' ? !z.is_active
+    return groupAreas((all ?? []).filter((z) => !hiddenCityName(z.city, access?.scopes ?? []) && (view === 'active' ? z.is_active : view === 'inactive' ? !z.is_active
       : view === 'pending' ? pendingFor.has(String(z.id)) : true)
-      && (!needle || [z.name, z.code, z.city, z.state_code, z.country].some((t) => (t ?? '').toLowerCase().includes(needle))));
+      && (!needle || [z.name, z.code, z.city, z.state_code, z.country, coversOf(z)].some((t) => (t ?? '').toLowerCase().includes(needle)))));
   }, [all, view, q, pendingFor, access]);
 
   // The map labels zones by code; an inactive and an active zone can share a code over time, so
   // the id stays the row key and the code is the visible key.
   const mapZones = useMemo<MapZone[]>(() => (all ?? []).filter((z) => !hiddenCityName(z.city, access?.scopes ?? [])).map((z) => ({
     key: z.code, label: z.name, rings: outerRings(z.polygon_geojson),
-    tone: z.is_active ? 'live' : 'inactive',
+    tone: !z.is_active ? 'inactive' : isSpecial(z) ? 'special' : 'area',
   })), [all, access]);
   // 24 Nov (owner): open on the live zones in scope, not the whole world. Across two countries
   // the map opens on the one with the most live zones; the place bar picks the other.
@@ -118,21 +119,27 @@ export default function ZonesPage() {
 
   const columns: ListColumn<Zone>[] = [
     {
-      key: 'name', label: 'Zone', primary: true,
-      render: (z) => <><Link href={`/ops/zones/${z.id}`}>{z.name}</Link> <small className="muted ops-code">{z.code}</small></>,
+      key: 'name', label: 'Area', primary: true,
+      render: (z) => (
+        <span className={isSpecial(z) ? 'sa-name sa-name--child' : 'sa-name'}>
+          <Link href={`/ops/zones/${z.id}`}>{z.name}</Link> <small className="muted ops-code">{z.code}</small>
+          <small className="muted sa-name__sub">
+            {isSpecial(z)
+              ? `Special area inside ${byId.get(String(z.parent))?.name ?? z.parent_code}`
+              : `${marketName(z.country, z.state_code)} · ${z.currency} · ${z.distance_unit === 'mi' ? 'miles' : 'km'}`}
+          </small>
+          {may && z.zone_type === 'city' && z.is_active ? (
+            <Link href={`/ops/zones/${z.id}/special`} className="ops-linkbtn sa-name__add" aria-label={`Add special area inside ${z.name}`}>Add special area</Link>
+          ) : null}
+        </span>
+      ),
     },
-    { key: 'where', label: 'Where', render: (z) => `${z.city}, ${marketName(z.country, z.state_code)}`.replace(', All of ', ', ') },
-    { key: 'type', label: 'Type', render: (z) => (TYPE_WORDS[z.zone_type] ?? z.zone_type).split(' (')[0] },
-    { key: 'area', label: 'Area', num: true, render: (z) => (z.area_km2 === null ? '—' : `${z.area_km2.toLocaleString('en')} km²`) },
-    { key: 'changed', label: 'Last changed', render: (z) => stamp(z.updated_at, z.timezone_name) },
+    { key: 'covers', label: 'Covers', render: (z) => (isSpecial(z) ? <StatusChip tone="info">{specialKindWord(z)}</StatusChip> : <span className="sa-covers">{coversOf(z)}</span>) },
+    { key: 'area', label: 'Size', num: true, render: (z) => (z.area_km2 === null ? '—' : `${z.area_km2.toLocaleString('en')} km²`) },
     {
       key: 'status', label: 'Status',
-      render: (z) => (
-        <>
-          {z.is_active ? <StatusChip tone="good">Active</StatusChip> : <StatusChip tone="neutral">Inactive</StatusChip>}
-          {pendingFor.get(String(z.id)) ? <> <StatusChip tone="info">{pendingFor.get(String(z.id))} waiting</StatusChip></> : null}
-        </>
-      ),
+      render: (z) => (pendingFor.has(String(z.id)) ? <StatusChip tone="info">Waiting for a checker</StatusChip>
+        : z.is_active ? <StatusChip tone="good">Active</StatusChip> : <StatusChip tone="neutral">Inactive</StatusChip>),
     },
   ];
 
@@ -148,9 +155,9 @@ export default function ZonesPage() {
       <div className="ops-split ops-split--map">
         <ListPage<Zone>
           pageKey="zones"
-          title="Zones"
-          summary="Where we operate. A change is a request a second admin approves, and never reaches a trip already booked. Fares and driver fees are under Pricing."
-          actionsSlot={may ? <Link href="/ops/zones/new" className="sg-btn sg-btn--primary sg-btn--sm">New zone…</Link> : undefined}
+          title="Service areas"
+          summary="Where SaaradhiGo runs. Each area's boundary comes from the map; nothing is typed. A change never reaches a trip already booked."
+          actionsSlot={may ? <Link href="/ops/zones/new" className="sg-btn sg-btn--primary sg-btn--sm">+ Add service area</Link> : undefined}
           views={[
             { key: '', label: 'All', count: all ? allZones.length : undefined },
             { key: 'active', label: 'Active', count: all ? allZones.filter((z) => z.is_active).length : undefined },
@@ -162,8 +169,8 @@ export default function ZonesPage() {
           chips={q.trim() ? [{ key: 'q', label: `Search: ${q.trim()}`, onRemove: () => { setQ(''); setPage(1); } }] : []}
           filterSlot={(
             <>
-              <label className="sr-only" htmlFor="zn-q">Search zones</label>
-              <input id="zn-q" className="input ops-list__search" type="search" placeholder="Search a zone, code or city"
+              <label className="sr-only" htmlFor="zn-q">Search areas</label>
+              <input id="zn-q" className="input ops-list__search" type="search" placeholder="Search an area or city"
                 value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
             </>
           )}
@@ -177,15 +184,19 @@ export default function ZonesPage() {
           onRow={(z) => router.push(`/ops/zones/${z.id}`)}
           loading={local ? all === null : pageRows === null}
           error={error}
-          empty={narrowed ? 'No zone matches.' : may ? 'No service zones in your scope yet. Draw the first one.' : 'No service zones in your scope yet.'}
+          empty={narrowed ? 'No area matches.' : may ? 'No service areas in your scope yet. Add the first one.' : 'No service areas in your scope yet.'}
         />
-        <section className="ops-card ops-card--map" aria-label="Map of zones">
+        <section className="ops-card ops-card--map" aria-label="Map of service areas">
           {all === null ? (
-            <p className="ops-record__empty" aria-busy="true">Loading the map of zones…</p>
+            <p className="ops-record__empty" aria-busy="true">Loading the map…</p>
           ) : allZones.length === 0 ? (
             <p className="ops-record__empty">Nothing is configured in your scope yet.</p>
           ) : (
-            <ZoneMap caption="Every zone in your scope" zones={mapZones} onZone={openCode} fit={fitRings.length ? fitRings : null} />
+            <>
+              <ZoneMap caption="Every service area in your scope" zones={mapZones} onZone={openCode} fit={fitRings.length ? fitRings : null}
+                credit="Boundaries: © OpenStreetMap contributors (ODbL) · US Census TIGER/Line" />
+              <p className="sa-legend"><span className="sa-legend__area">Service area</span><span className="sa-legend__special">Special area</span>Click an area to open it</p>
+            </>
           )}
         </section>
       </div>
@@ -195,14 +206,15 @@ export default function ZonesPage() {
           <header className="ops-card__head">
             <div>
               <h2 id="zn-pending">Waiting for a checker ({pending.length})</h2>
-              <p>A second admin decides these in Approvals.</p>
+              <p>These are decided in Approvals.</p>
+              <ApprovalLabel />
             </div>
           </header>
           <FitBox className="ops-list__table">
             <table className="ops-table ops-table--compact">
-              <caption className="sr-only">Zone changes waiting for approval</caption>
+              <caption className="sr-only">Area changes waiting for approval</caption>
               <thead>
-                <tr><th scope="col">Request</th><th scope="col">Zone</th><th scope="col">What</th><th scope="col">Asked by</th><th scope="col">When</th></tr>
+                <tr><th scope="col">Request</th><th scope="col">Area</th><th scope="col">What</th><th scope="col">Asked by</th><th scope="col">When</th></tr>
               </thead>
               <tbody>
                 {pending.map((r) => {

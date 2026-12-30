@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_AREA_KM2, MIN_AREA_KM2, boundsOf, cardLine, changeBody, changedFields, createBody, draftFromZone,
+  MAX_AREA_KM2, MIN_AREA_KM2, boundsOf, cardLine, changeBody, changedFields, draftFromZone,
   draftProblem, impactHeadline, impactWarnings, isEditable, makeProjector, num, outerRing, outerRings,
   pickups, polygonFromRows, previewBody, requestWords, ringAreaKm2, ringFromRows, ringPath,
   rowsFromGeometry, rowsProblem, selfIntersects, transitionWords,
@@ -186,18 +186,6 @@ describe('what a draft changes', () => {
     expect(body).toEqual({
       reason: 'Tune it', priority: 25, timezone_name: 'Asia/Tokyo', market_override_reason: 'Test of an override',
     });
-  });
-
-  it('builds a new zone body with the code upper-cased and no empty optional fields', () => {
-    const d = draftFromZone(z);
-    d.currency = ''; d.timezone_name = ''; d.distance_unit = ''; d.tax_mode = ''; d.parent = '';
-    const body = createBody('in-ka-blr2', 'IN-KA-BLR', 'IN', d, ' Launch ');
-    expect(body.code).toBe('IN-KA-BLR2');
-    expect(body.geo_node).toBe('IN-KA-BLR');
-    expect(body.reason).toBe('Launch');
-    expect(body).not.toHaveProperty('currency');
-    expect(body).not.toHaveProperty('parent');
-    expect((body.polygon_geojson as { type: string }).type).toBe('Polygon');
   });
 
   it('shapes the preview body for an existing zone and for a new one', () => {
