@@ -43,7 +43,7 @@ const OPERATORS = (process.env.ROLE_SET === 'strict' ? [
     email: 'live.support@saaradhigo.test', label: 'Support Agent @ Hyderabad',
     expectRegion: 'Hyderabad',
     expectNav: ['Trips', 'Drivers', 'Support'],
-    denyNav: ['Withdrawals', 'SOS', 'Zones'],
+    denyNav: ['Withdrawals', 'SOS', 'Service areas'],
     // No pii.view, so the name arrives masked. Expecting the full name
     // would report EMPTY on a page that is working perfectly.
     expectDrivers: ['Hyderabad D.'], denyDrivers: ['Austin'],

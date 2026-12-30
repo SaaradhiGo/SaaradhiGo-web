@@ -39,6 +39,8 @@ export type MapPalette = {
   surface: string;
   ink: string;
   route: string;
+  /** Special areas on the console map. */
+  special: string;
   theme: 'light' | 'dark';
 };
 
@@ -74,6 +76,7 @@ export function readMapPalette(): MapPalette {
     surface: token(styles, '--bg-100', 'rgb(19,17,16)'),
     ink: token(styles, '--ink', 'rgb(27,26,23)'),
     route: token(styles, '--route', 'rgb(255,215,0)'),
+    special: token(styles, '--ops-info', 'rgb(122,167,255)'),
     theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
   };
 }

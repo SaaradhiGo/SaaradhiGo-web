@@ -15,14 +15,15 @@ import { boundsOf, makeProjector, ringPath, type Position } from '@/lib/zones';
  * provider and no npm package, and it does NOT use the Drawing library (deprecated and
  * removed): the editable draft is a plain `google.maps.Polygon` with `editable: true`.
  *
- * WITHOUT A KEY THE PAGE STILL WORKS. The local fixture stack and any build with no
- * `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` draw every polygon as an outline scaled to fit
- * (north up, longitude scaled by cos(latitude)), clickable to test a point, and the
- * editor falls back to a latitude/longitude table. It says so, in a line under the map,
- * rather than pretending to be a street map.
+ * WITHOUT A KEY THE PAGE STILL WORKS. A build with no `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`
+ * draws every polygon as an outline scaled to fit (north up), clickable to test a point, with
+ * the draft's corners draggable when there are few. It says so, in a line under the map.
  */
 
-export type MapTone = 'live' | 'inactive' | 'selected' | 'compare';
+export type MapTone = 'live' | 'inactive' | 'selected' | 'compare' | 'area' | 'special' | 'proposed';
+
+/** Without a map key, outlines up to this many corners can be dragged; above it they are view-only. */
+export const SVG_DRAG_MAX = 80;
 
 export type MapZone = {
   key: string;
@@ -52,6 +53,8 @@ type Props = {
   height?: number;
   /** Rings that decide the view (the zone being looked at or drawn); the rest is context, clipped. */
   fit?: Position[][] | null;
+  /** The boundary data's credit line (OpenStreetMap or US Census). */
+  credit?: string;
 };
 
 export function ZoneMap(props: Props) {
@@ -75,7 +78,11 @@ export function ZoneMap(props: Props) {
 // The scaled outline
 // ---------------------------------------------------------------------------
 
-function OutlineZoneMap({ zones, draftRing, point, onPoint, onZone, caption, fit }: Props) {
+function OutlineZoneMap({ zones, draftRing: given, onDraftRing, point, onPoint, onZone, caption, fit, credit }: Props) {
+  // A corner being dragged: its new outline, and the view held still until it is let go.
+  const [drag, setDrag] = useState<{ i: number; ring: Position[]; projector: ReturnType<typeof makeProjector> } | null>(null);
+  const draftRing = drag?.ring ?? given;
+  const canDrag = Boolean(onDraftRing && given && given.length <= SVG_DRAG_MAX);
   const rings = useMemo(() => {
     const all: Position[][] = zones.flatMap((z) => z.rings);
     if (draftRing && draftRing.length >= 3) all.push(draftRing);
@@ -89,12 +96,38 @@ function OutlineZoneMap({ zones, draftRing, point, onPoint, onZone, caption, fit
     const padLat = (b.maxLat - b.minLat) * 0.6 || 0.01;
     return { minLng: b.minLng - padLng, maxLng: b.maxLng + padLng, minLat: b.minLat - padLat, maxLat: b.maxLat + padLat };
   }, [rings, fit, draftRing]);
-  const projector = useMemo(() => (bounds ? makeProjector(bounds, W, H, 28) : null), [bounds]);
+  const fitted = useMemo(() => (bounds ? makeProjector(bounds, W, H, 28) : null), [bounds]);
+  const projector = drag?.projector ?? fitted;
+
+  function move(e: React.PointerEvent<SVGSVGElement>) {
+    if (!drag) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    // The SVG keeps its shape inside the box, so undo the letterboxing before unprojecting.
+    const k = Math.min(box.width / W, box.height / H) || 1;
+    const x = (e.clientX - box.left - (box.width - W * k) / 2) / k;
+    const y = (e.clientY - box.top - (box.height - H * k) / 2) / k;
+    const { lat, lng } = drag.projector.unproject(x, y);
+    setDrag({ ...drag, ring: drag.ring.map((p, i) => (i === drag.i ? [lng, lat] : p)) });
+  }
+  function drop() {
+    if (!drag) return;
+    if (drag.ring !== given) onDraftRing?.(drag.ring);
+    setDrag(null);
+  }
+  function nudge(e: React.KeyboardEvent, i: number) {
+    const by: Record<string, [number, number]> = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] };
+    const d = by[e.key];
+    if (!d || !projector || !given) return;
+    e.preventDefault();
+    const { x, y } = projector.project(given[i]);
+    const { lat, lng } = projector.unproject(x + d[0], y + d[1]);
+    onDraftRing?.(given.map((p, j) => (j === i ? [lng, lat] : p)));
+  }
 
   if (!bounds || !projector) {
     return (
       <div className="zn-map">
-        <p className="zn-map__empty">Nothing to draw yet. Add at least three corners and the outline appears here.</p>
+        <p className="zn-map__empty">Nothing to draw yet.</p>
       </div>
     );
   }
@@ -114,7 +147,7 @@ function OutlineZoneMap({ zones, draftRing, point, onPoint, onZone, caption, fit
     <figure className="zn-map">
       <svg
         className="zn-svg" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={caption}
-        onClick={click}
+        onClick={click} onPointerMove={move} onPointerUp={drop} onPointerLeave={drop}
       >
         {zones.map((z) => z.rings.map((ring, i) => (
           <path
@@ -138,7 +171,14 @@ function OutlineZoneMap({ zones, draftRing, point, onPoint, onZone, caption, fit
             <path d={ringPath(draftRing, projector)} className="zn-poly zn-poly--draft" />
             {draftRing.map((p, i) => {
               const { x, y } = projector.project(p);
-              return <circle key={i} cx={x} cy={y} r={4.5} className="zn-vertex"><title>{`Corner ${i + 1}`}</title></circle>;
+              return (
+                <circle
+                  key={i} cx={x} cy={y} r={canDrag ? 8 : 4.5} className={`zn-vertex${canDrag ? ' zn-vertex--drag' : ''}`}
+                  tabIndex={canDrag ? 0 : undefined} aria-label={canDrag ? `Corner ${i + 1}: drag, or move with the arrow keys` : undefined}
+                  onPointerDown={canDrag && given ? (e) => { e.preventDefault(); setDrag({ i, ring: given, projector }); } : undefined}
+                  onKeyDown={canDrag ? (e) => nudge(e, i) : undefined}
+                ><title>{`Corner ${i + 1}`}</title></circle>
+              );
             })}
           </>
         ) : null}
@@ -147,6 +187,8 @@ function OutlineZoneMap({ zones, draftRing, point, onPoint, onZone, caption, fit
       <figcaption className="zn-map__note">
         Outlines to scale, north up. No map key is configured here, so there is no street map
         {onPoint ? '; click anywhere to test a point' : ''}.
+        {onDraftRing ? (canDrag ? ' Drag a point to move the edge.' : ' This edge has too many points to drag without the map key, so it is view-only.') : ''}
+        {credit ? <span className="zn-map__credit">{credit}</span> : null}
       </figcaption>
     </figure>
   );
@@ -166,7 +208,7 @@ function centroid(ring: Position[], p: ReturnType<typeof makeProjector>) {
 
 type Overlay = { setMap: (m: unknown) => void };
 
-function GoogleZoneMap({ zones, draftRing, onDraftRing, point, onPoint, onZone, caption, height = 420, fit }: Props) {
+function GoogleZoneMap({ zones, draftRing, onDraftRing, point, onPoint, onZone, caption, height = 420, fit, credit }: Props) {
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<unknown>(null);
   const overlays = useRef<Overlay[]>([]);
@@ -208,11 +250,20 @@ function GoogleZoneMap({ zones, draftRing, onDraftRing, point, onPoint, onZone, 
     overlays.current = [];
 
     const bounds = new g.maps.LatLngBounds();
-    const colour = (tone: MapTone) => (tone === 'live' ? palette.pickup : tone === 'selected' ? palette.gold
-      : tone === 'compare' ? palette.surface : palette.label);
+    const colour = (tone: MapTone) => (tone === 'live' ? palette.pickup
+      : tone === 'selected' || tone === 'area' || tone === 'proposed' ? palette.gold
+        : tone === 'special' ? palette.special : tone === 'compare' ? palette.surface : palette.label);
     for (const z of zones) {
       for (const ring of z.rings) {
         const path = ring.map(([lng, lat]) => ({ lat, lng }));
+        if (z.tone === 'proposed') {
+          // Google polygons have no dashed stroke; a dashed polyline does it.
+          overlays.current.push(new g.maps.Polyline({
+            path: [...path, path[0]], map: m, strokeOpacity: 0, zIndex: 4,
+            icons: [{ icon: { path: 'M 0,-1 0,1', strokeColor: colour(z.tone), strokeOpacity: 1, scale: 3 }, offset: '0', repeat: '12px' }],
+          }));
+          continue;
+        }
         const poly = new g.maps.Polygon({
           paths: path, map: m, clickable: Boolean(onZ.current),
           strokeColor: colour(z.tone), strokeOpacity: z.tone === 'inactive' ? 0.6 : 0.95,
@@ -241,7 +292,8 @@ function GoogleZoneMap({ zones, draftRing, onDraftRing, point, onPoint, onZone, 
     }
   }, [zones, point, themeTick, fit]);
 
-  // The draft: ONE editable polygon, created once and then kept in step with the rows.
+  // The draft: ONE editable polygon, created once and then kept in step with the ring.
+  const watched = useRef<unknown>(null);
   useEffect(() => {
     const g = (window as unknown as { google?: any }).google;
     const m = map.current as any;
@@ -254,32 +306,40 @@ function GoogleZoneMap({ zones, draftRing, onDraftRing, point, onPoint, onZone, 
       return;
     }
     const path = ring.map(([lng, lat]) => ({ lat, lng }));
+    // `setPath` swaps the path object, so the listeners are attached again each time.
+    const watch = (poly: any) => {
+      const p = poly.getPath();
+      if (watched.current === p) return;
+      watched.current = p;
+      const read = () => {
+        const pts = (p.getArray() as any[]).map((ll) => [ll.lng(), ll.lat()] as Position);
+        onDraft.current?.(pts);
+      };
+      p.addListener('set_at', read);
+      p.addListener('insert_at', read);
+      p.addListener('remove_at', read);
+    };
     if (!draftPoly.current) {
       const poly = new g.maps.Polygon({
         paths: path, map: m, editable: Boolean(onDraft.current), draggable: false, zIndex: 5,
         strokeColor: palette.gold, strokeOpacity: 1, strokeWeight: 3, fillColor: palette.gold, fillOpacity: 0.18,
       });
-      const read = () => {
-        const pts = (poly.getPath().getArray() as any[]).map((ll) => [ll.lng(), ll.lat()] as Position);
-        onDraft.current?.(pts);
-      };
-      const p = poly.getPath();
-      p.addListener('set_at', read);
-      p.addListener('insert_at', read);
-      p.addListener('remove_at', read);
+      watch(poly);
       draftPoly.current = poly;
-      const bounds = new g.maps.LatLngBounds();
-      for (const q of path) bounds.extend(q);
-      if (!bounds.isEmpty()) m.fitBounds(bounds, 60);
+      if (!fitted.current) {
+        const bounds = new g.maps.LatLngBounds();
+        for (const q of path) bounds.extend(q);
+        if (!bounds.isEmpty()) m.fitBounds(bounds, 60);
+      }
       return;
     }
-    // Rows were edited in the table: replace the path only if it really differs (an echo of a
+    // Undo or reset: replace the path only if it really differs (an echo of a
     // drag must not reset the vertex being dragged).
     const poly = draftPoly.current as any;
     const current = (poly.getPath().getArray() as any[]).map((ll) => [ll.lng(), ll.lat()]);
     const same = current.length === ring.length
       && current.every((c, i) => Math.abs(c[0] - ring[i][0]) < 1e-9 && Math.abs(c[1] - ring[i][1]) < 1e-9);
-    if (!same) poly.setPath(path);
+    if (!same) { poly.setPath(path); watch(poly); }
   }, [draftRing, themeTick]);
 
   useEffect(() => () => {
@@ -293,6 +353,7 @@ function GoogleZoneMap({ zones, draftRing, onDraftRing, point, onPoint, onZone, 
       <figcaption className="zn-map__note">
         {onDraftRing ? 'Drag a corner to move it; drag the small midpoint handle on an edge to add one. ' : ''}
         {onPoint ? 'Click the map to test a point.' : ''}
+        {credit ? <span className="zn-map__credit">{credit}</span> : null}
       </figcaption>
     </figure>
   );

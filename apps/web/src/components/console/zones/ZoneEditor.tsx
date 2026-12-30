@@ -4,51 +4,33 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ApiError, api } from '@/lib/api';
 import { interpretWrite } from '@/lib/trips';
 import {
-  TYPE_WORDS, fieldWord, changeBody, changedFields, createBody, draftFromZone, draftProblem, isEditable,
+  TYPE_WORDS, fieldWord, changeBody, changedFields, draftFromZone, draftProblem, isEditable,
   outerRings, polygonFromRows, previewBody, ringFromRows, rowsFromGeometry, rowsFromRing, rowsProblem,
-  type City, type Draft, type ImpactResult, type Position, type Zone,
+  type Draft, type ImpactResult, type Position, type Zone,
 } from '@/lib/zones';
 import { ZoneMap, type MapZone, type PointMark } from '@/components/console/zones/ZoneMap';
 import { ImpactPanel } from '@/components/console/zones/ImpactPanel';
 import { PointTester } from '@/components/console/zones/PointTester';
-import { FitBox } from '@/components/console/ui';
+import { ApprovalLabel } from '@/components/console/areas/parts';
 
 /**
- * The draft editor: the corners of a polygon, the settings, the impact preview and
- * "send for approval".
+ * The draft editor for an existing area: its edge (dragged on the map), its settings, the impact
+ * preview and "send for approval". New areas are made by the Add service area flow.
  *
- * NOTHING HERE CHANGES A ZONE. Submitting raises a `zone.change` request that a different
- * admin approves; the page says so and shows the request number. The preview and the point
- * tester only read.
- *
- * TWO WAYS TO EDIT THE SHAPE, ONE ANSWER. With a Google Maps key the corners are dragged on
- * the map; without one (the local fixture stack) the same corners are rows of latitude and
- * longitude in a table, with an outline drawn to scale. Both edit the same `rows`, so the
- * request is identical either way.
+ * NOTHING HERE CHANGES A ZONE. Submitting raises a `zone.change` request that is decided in
+ * Approvals. The preview and the point tester only read.
  */
 
-const BLANK: Draft = {
-  name: '', zone_type: 'city', priority: '10', state_code: '', city: '', parent: '', currency: '',
-  timezone_name: '', distance_unit: '', tax_mode: '', per_trip_fee: '0', per_trip_fee_label: '',
-  dispatch_timeout_seconds: '', kyc_review_target_days: '', low_rating_below: '', low_rating_min_ratings: '',
-  rows: [], marketOverrideReason: '',
-};
-
-export function ZoneEditor({ zone, zones, cities, onSent, onCancel }: {
-  /** The zone being changed, or null for a new one. */
-  zone: Zone | null;
+export function ZoneEditor({ zone, zones, onSent, onCancel }: {
+  /** The zone being changed. */
+  zone: Zone;
   /** Every in-scope zone, for the context map and the parent choice. */
   zones: Zone[];
-  /** The cities the operator may create a zone in (a new zone only). */
-  cities: City[];
   onSent: (message: string) => void;
   onCancel?: () => void;
 }) {
-  const creating = zone === null;
-  const editable = creating || isEditable(zone.polygon_geojson);
-  const [draft, setDraft] = useState<Draft>(() => (zone ? draftFromZone(zone) : BLANK));
-  const [code, setCode] = useState('');
-  const [geoNode, setGeoNode] = useState('');
+  const editable = isEditable(zone.polygon_geojson);
+  const [draft, setDraft] = useState<Draft>(() => draftFromZone(zone));
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,26 +41,24 @@ export function ZoneEditor({ zone, zones, cities, onSent, onCancel }: {
   const [lng, setLng] = useState('');
   const seq = useRef(0);
   const ids = { name: useId(), type: useId(), priority: useId(), state: useId(), city: useId(), parent: useId(),
-    cur: useId(), tz: useId(), unit: useId(), tax: useId(), fee: useId(), feeLabel: useId(), search: useId(), kycTarget: useId(), lowBelow: useId(), lowMin: useId(), code: useId(),
-    node: useId(), why: useId(), override: useId() };
+    cur: useId(), tz: useId(), unit: useId(), tax: useId(), fee: useId(), feeLabel: useId(), search: useId(), kycTarget: useId(), lowBelow: useId(), lowMin: useId(),
+    why: useId(), override: useId() };
 
-  const city = cities.find((c) => c.code === geoNode) ?? null;
-  const country = zone?.country ?? city?.country ?? '';
+  const country = zone.country;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
-  const problem = draftProblem(draft, reason, { creating, code, geoNode });
-  const changes = zone ? changedFields(zone, draft) : [];
-  const marketTouched = changes.some((f) => ['currency', 'timezone_name', 'distance_unit'].includes(f))
-    || (creating && [draft.currency, draft.timezone_name, draft.distance_unit].some((v) => v.trim() !== ''));
+  const problem = draftProblem(draft, reason, { creating: false });
+  const changes = changedFields(zone, draft);
+  const marketTouched = changes.some((f) => ['currency', 'timezone_name', 'distance_unit'].includes(f));
   const shapeProblem = rowsProblem(draft.rows);
   const ring = useMemo<Position[] | null>(() => (shapeProblem ? null : ringFromRows(draft.rows)), [draft.rows, shapeProblem]);
 
   // The preview: debounced, and only for a shape that can be one. A later answer never
   // overwrites a newer one.
-  const fixed = useMemo(() => ({ code, geoNode, country }), [code, geoNode, country]);
-  const bodyKey = JSON.stringify(zone ? previewBody(zone, draft, fixed) : previewBody(null, draft, fixed));
+  const fixed = useMemo(() => ({ code: '', geoNode: '', country }), [country]);
+  const bodyKey = JSON.stringify(previewBody(zone, draft, fixed));
   useEffect(() => {
-    if (!editable || shapeProblem || (creating && !geoNode)) { setImpact(null); setImpactState('idle'); return; }
+    if (!editable || shapeProblem) { setImpact(null); setImpactState('idle'); return; }
     const mine = ++seq.current;
     setImpactState('loading');
     const t = setTimeout(async () => {
@@ -92,27 +72,22 @@ export function ZoneEditor({ zone, zones, cities, onSent, onCancel }: {
       }
     }, 600);
     return () => clearTimeout(t);
-  }, [bodyKey, editable, shapeProblem, creating, geoNode]);
+  }, [bodyKey, editable, shapeProblem]);
 
   const onRing = useCallback((r: Position[]) => set('rows', rowsFromRing(r)), []);
 
   const mapZones = useMemo<MapZone[]>(() => zones
-    .filter((z) => !zone || z.id !== zone.id)
+    .filter((z) => z.id !== zone.id)
     .map((z) => ({ key: z.code, label: z.name, rings: outerRings(z.polygon_geojson), tone: z.is_active ? 'live' : 'inactive' })),
   [zones, zone]);
-  const originalZone = useMemo<MapZone[]>(() => (zone
-    ? [{ key: `${zone.code} now`, label: `${zone.name} as it is now`, rings: outerRings(zone.polygon_geojson), tone: 'compare' }]
-    : []), [zone]);
+  const originalZone = useMemo<MapZone[]>(() => [
+    { key: `${zone.code} now`, label: `${zone.name} as it is now`, rings: outerRings(zone.polygon_geojson), tone: 'compare' },
+  ], [zone]);
 
-  const fit = useMemo(() => (zone ? outerRings(zone.polygon_geojson) : null), [zone]);
+  const fit = useMemo(() => outerRings(zone.polygon_geojson), [zone]);
   const allZones = useMemo(() => [...mapZones, ...originalZone], [mapZones, originalZone]);
 
-  function setRow(i: number, k: 'lat' | 'lng', v: string) {
-    setDraft((d) => ({ ...d, rows: d.rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)) }));
-  }
-  const addRow = () => setDraft((d) => ({ ...d, rows: [...d.rows, { lat: '', lng: '' }] }));
-  const removeRow = (i: number) => setDraft((d) => ({ ...d, rows: d.rows.filter((_, j) => j !== i) }));
-  const reset = () => zone && set('rows', rowsFromGeometry(zone.polygon_geojson));
+  const reset = () => set('rows', rowsFromGeometry(zone.polygon_geojson));
 
   function pick(la: number, ln: number) {
     setPoint({ lat: la, lng: ln });
@@ -129,10 +104,8 @@ export function ZoneEditor({ zone, zones, cities, onSent, onCancel }: {
     if (problem) { setError(problem); return; }
     setBusy(true); setError(null);
     try {
-      const body = zone
-        ? await api.patch<never>(`/pricing/admin/zones/${zone.id}/`, changeBody(zone, draft, reason))
-        : await api.post<never>('/pricing/admin/zones/', createBody(code, geoNode, country, draft, reason));
-      const result = interpretWrite(body, zone ? 'The change was applied.' : 'The zone was created.');
+      const body = await api.patch<never>(`/pricing/admin/zones/${zone.id}/`, changeBody(zone, draft, reason));
+      const result = interpretWrite(body, 'The change was applied.');
       onSent(result.message);
     } catch (err) {
       setError(err instanceof ApiError && err.fromServer ? err.message : 'That did not go through. Nothing was changed.');
@@ -146,28 +119,12 @@ export function ZoneEditor({ zone, zones, cities, onSent, onCancel }: {
     return previewBody(zone, draft, fixed);
   }, [editable, shapeProblem, draft, zone, fixed]);
 
-  const parents = zones.filter((z) => z.is_active && (!zone || z.id !== zone.id) && z.country === (country || z.country));
+  const parents = zones.filter((z) => z.is_active && z.id !== zone.id && z.country === country);
 
   return (
     <div className="zn-editor">
       <div className="zn-editor__cols">
         <section className="ops-form" aria-label="Zone settings">
-          {creating ? (
-            <>
-              <div>
-                <label className="ops-form__label" htmlFor={ids.node}>City</label>
-                <select id={ids.node} className="input" value={geoNode} onChange={(e) => setGeoNode(e.target.value)}>
-                  <option value="">Choose a city…</option>
-                  {cities.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="ops-form__label" htmlFor={ids.code}>Zone code</label>
-                <input id={ids.code} className="input" value={code} onChange={(e) => setCode(e.target.value)}
-                  placeholder="IN-KA-BLR" autoCapitalize="characters" />
-              </div>
-            </>
-          ) : null}
           <div>
             <label className="ops-form__label" htmlFor={ids.name}>Name</label>
             <input id={ids.name} className="input" value={draft.name} onChange={(e) => set('name', e.target.value)} />
@@ -286,31 +243,11 @@ export function ZoneEditor({ zone, zones, cities, onSent, onCancel }: {
                 point={point} onPoint={pick}
               />
               {shapeProblem && draft.rows.length > 0 ? <p className="help m-0" role="status">{shapeProblem}</p> : null}
-              <div className="zn-corners">
-                <FitBox><table className="ops-table ops-table--compact ops-table--auto">
-                  <caption>Corners ({draft.rows.length})</caption>
-                  <thead>
-                    <tr><th scope="col">#</th><th scope="col">Latitude</th><th scope="col">Longitude</th><th scope="col"><span className="sr-only">Remove</span></th></tr>
-                  </thead>
-                  <tbody>
-                    {draft.rows.map((r, i) => (
-                      <tr key={i}>
-                        <th scope="row">{i + 1}</th>
-                        <td><input className="input" inputMode="decimal" aria-label={`Corner ${i + 1} latitude`} value={r.lat} onChange={(e) => setRow(i, 'lat', e.target.value)} /></td>
-                        <td><input className="input" inputMode="decimal" aria-label={`Corner ${i + 1} longitude`} value={r.lng} onChange={(e) => setRow(i, 'lng', e.target.value)} /></td>
-                        <td>
-                          <button type="button" className="sg-btn sg-btn--ghost sg-btn--sm" onClick={() => removeRow(i)}
-                            aria-label={`Remove corner ${i + 1}`}>Remove</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table></FitBox>
-                <div className="zn-corners__actions">
-                  <button type="button" className="sg-btn sg-btn--secondary sg-btn--sm" onClick={addRow}>Add a corner</button>
-                  {zone ? <button type="button" className="sg-btn sg-btn--ghost sg-btn--sm" onClick={reset}>Reset to the current shape</button> : null}
+              {zone && changes.includes('polygon_geojson') ? (
+                <div className="zn-editor__actions">
+                  <button type="button" className="sg-btn sg-btn--ghost sg-btn--sm" onClick={reset}>Reset to the current shape</button>
                 </div>
-              </div>
+              ) : null}
             </>
           ) : (
             <div className="ops-note" role="status">
@@ -321,7 +258,7 @@ export function ZoneEditor({ zone, zones, cities, onSent, onCancel }: {
         </section>
       </div>
 
-      {editable ? <ImpactPanel result={impact} state={impactState} currency={zone?.currency || draft.currency || 'INR'} /> : null}
+      {editable ? <ImpactPanel result={impact} state={impactState} currency={zone.currency || draft.currency || 'INR'} special={zone.zone_type === 'subzone'} /> : null}
 
       {editable ? (
         <section aria-label="Try a point against this draft">
@@ -335,7 +272,7 @@ export function ZoneEditor({ zone, zones, cities, onSent, onCancel }: {
           <label className="ops-form__label" htmlFor={ids.why}>Why (kept in the audit log and shown to the checker)</label>
           <textarea id={ids.why} className="input" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
         </div>
-        {zone && changes.length > 0 ? (
+        {changes.length > 0 ? (
           <div className="ops-confirm">
             <b>This request will change</b>
             <span>{changes.map(fieldWord).join(' · ')}</span>
@@ -345,14 +282,13 @@ export function ZoneEditor({ zone, zones, cities, onSent, onCancel }: {
         {error ? <div className="alert-error" role="alert">{error}</div> : null}
         <div className="zn-editor__actions">
           <button type="button" className="sg-btn sg-btn--primary sg-btn--sm" onClick={() => void send()}
-            disabled={busy || problem !== null || (zone !== null && changes.length === 0)}>
+            disabled={busy || problem !== null || changes.length === 0}>
             {busy ? 'Sending…' : 'Send for approval'}
           </button>
           {onCancel ? <button type="button" className="sg-btn sg-btn--ghost sg-btn--sm" onClick={onCancel}>Cancel</button> : null}
         </div>
-        <p className="help m-0">
-          Nothing changes until a different admin approves. Trips already booked keep the zone they were booked in.
-        </p>
+        <ApprovalLabel />
+        <p className="help m-0">Nothing changes until it is approved. Trips already booked keep the zone they were booked in.</p>
       </section>
     </div>
   );

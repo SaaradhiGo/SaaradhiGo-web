@@ -63,7 +63,7 @@ const PAGES: PageSpec[] = [
   { page: 'pricing', label: 'Vehicle classes', href: '/ops/pricing/vehicle-classes', words: ['vehicle', 'classes', 'suv', 'sedan'] },
   { page: 'promotions', label: 'Promotions', href: '/ops/promotions', words: ['promotions', 'promo', 'codes'] },
   { page: 'notifications', label: 'Messages', href: '/ops/notifications', words: ['messages', 'notifications', 'campaigns'] },
-  { page: 'zones', label: 'Zones', href: '/ops/zones', words: ['zones', 'geofence'] },
+  { page: 'zones', label: 'Service areas', href: '/ops/zones', words: ['zones', 'service areas', 'geofence'] },
   { page: 'fraud', label: 'Fraud and risk', href: '/ops/fraud', words: ['fraud', 'risk'] },
   { page: 'reports', label: 'Reports', href: '/ops/reports', words: ['reports', 'export'] },
   { page: 'platform', label: 'Countries and cities', href: '/ops/settings', words: ['countries', 'cities', 'markets'] },

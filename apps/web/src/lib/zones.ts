@@ -11,8 +11,7 @@ import { plainAmount } from '@/lib/money';
  *   * the server validates everything again (closed ring, self-intersection,
  *     range, area, overlap, parent containment). `rowsProblem` spares a round trip
  *     and mirrors the constants; it is never the authority;
- *   * a polygon is edited as vertices (a map with draggable points, or a table of
- *     latitude and longitude rows). GeoJSON is [longitude, latitude]; the console
+ *   * a polygon is edited as vertices (a map with draggable points). GeoJSON is [longitude, latitude]; the console
  *     talks in latitude, longitude, so the swap lives here and nowhere else.
  */
 import { can, type AdminAccess } from './adminScope';
@@ -412,23 +411,6 @@ export function changeBody(z: Zone, d: Draft, reason: string): Record<string, un
       body[f] = v ? Number(v) : null;
     }
     else body[f] = (d as unknown as Record<string, string>)[f];
-  }
-  if (d.marketOverrideReason.trim()) body.market_override_reason = d.marketOverrideReason.trim();
-  return body;
-}
-
-/** Body for a new zone. */
-export function createBody(code: string, geoNode: string, country: string, d: Draft, reason: string): Record<string, unknown> {
-  const body: Record<string, unknown> = {
-    code: code.trim().toUpperCase(), geo_node: geoNode, country, name: d.name.trim(),
-    zone_type: d.zone_type, priority: Number(d.priority), state_code: d.state_code.trim(),
-    city: d.city.trim(), polygon_geojson: polygonFromRows(d.rows), reason: reason.trim(),
-    per_trip_fee: d.per_trip_fee || '0', per_trip_fee_label: d.per_trip_fee_label.trim(),
-    ...Object.fromEntries(OPTIONAL_NUMBER_FIELDS.filter((f) => d[f].trim()).map((f) => [f, Number(d[f])])),
-  };
-  if (d.parent.trim()) body.parent = d.parent.trim();
-  for (const k of ['currency', 'timezone_name', 'distance_unit', 'tax_mode'] as const) {
-    if (d[k].trim()) body[k] = d[k].trim();
   }
   if (d.marketOverrideReason.trim()) body.market_override_reason = d.marketOverrideReason.trim();
   return body;
