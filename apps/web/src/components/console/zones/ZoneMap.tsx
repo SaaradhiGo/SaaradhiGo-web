@@ -214,6 +214,7 @@ function GoogleZoneMap({ zones, draftRing, onDraftRing, point, onPoint, onZone, 
   const overlays = useRef<Overlay[]>([]);
   const draftPoly = useRef<unknown>(null);
   const fitted = useRef(false);
+  const lastFit = useRef('');
   const [themeTick, setThemeTick] = useState(0);
   // Handlers are read through refs so a re-render never rebuilds the map.
   const onDraft = useRef(onDraftRing);
@@ -286,9 +287,13 @@ function GoogleZoneMap({ zones, draftRing, onDraftRing, point, onPoint, onZone, 
           strokeColor: palette.noir, strokeWeight: 2 },
       }));
     }
-    if (!fitted.current && !bounds.isEmpty()) {
+    // Fit once, and again whenever the area to fit changes (a city added to a service area
+    // grows the outline; without this the new part could sit off the edge of the map).
+    const fitKey = fit && fit.length ? JSON.stringify(bounds.toJSON()) : '';
+    if (!bounds.isEmpty() && (!fitted.current || (fitKey && fitKey !== lastFit.current))) {
       m.fitBounds(bounds, 40);
       fitted.current = true;
+      lastFit.current = fitKey;
     }
   }, [zones, point, themeTick, fit]);
 
