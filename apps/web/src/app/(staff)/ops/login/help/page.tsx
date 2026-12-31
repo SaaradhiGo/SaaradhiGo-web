@@ -24,10 +24,9 @@ export default function LoginHelpPage() {
       <aside className="login__brand sg-on-noir">
         <Link href="/ops/login" className="login__lockup" aria-label="SaaradhiGo, back to sign in">
           <Logo variant="badge" />
-          <BrandWordmark tag="Admin" />
         </Link>
         <div className="login__hero">
-          <h1>SaaradhiGo <em>Admin</em></h1>
+          <h1 aria-label="SaaradhiGo Admin"><BrandWordmark tag="Admin" /></h1>
           <p>Staff access is granted by your administrator. Nothing on this
             page can look an account up, and that is on purpose.</p>
         </div>
