@@ -73,13 +73,13 @@
   letter-spacing: -0.01em;
   color: var(--on-noir);
 }
-.sg-wm__go { color: #f5a623; }
+.sg-wm__go { color: var(--gold-500); }
 .sg-wm__tag {
   font: 700 14px/1 "Inter", system-ui, sans-serif;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #1b1a17;
-  background: #f5a623;
+  color: var(--noir);
+  background: var(--gold-500);
   border-radius: 999px;
   padding: 3px 7px 2px;
 }
