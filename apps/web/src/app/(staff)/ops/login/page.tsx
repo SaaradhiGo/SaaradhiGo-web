@@ -456,11 +456,10 @@ function LoginInner() {
       <aside className="login__brand sg-on-noir">
         <Link href="/" className="login__lockup" aria-label="SaaradhiGo, public site">
           <Logo variant="badge" />
-          <BrandWordmark tag="Admin" />
         </Link>
 
         <div className="login__hero">
-          <h1>SaaradhiGo <em>Admin</em></h1>
+          <h1 aria-label="SaaradhiGo Admin"><BrandWordmark tag="Admin" /></h1>
           <p>Staff access for operations: approve driver documents, follow
             live rides, resolve disputes, review payments and respond to SOS
             alerts.</p>
