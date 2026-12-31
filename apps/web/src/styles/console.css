@@ -69,19 +69,19 @@
    "Saaradhi" in the surface's text colour, "Go" always amber, a small ADMIN tag. */
 .sg-wm { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .sg-wm__name {
-  font: 900 19px/1.1 "Inter", system-ui, sans-serif;
+  font: 900 20px/1.1 "Inter", system-ui, sans-serif;
   letter-spacing: -0.01em;
   color: var(--on-noir);
 }
 .sg-wm__go { color: #f5a623; }
 .sg-wm__tag {
-  font: 700 11px/1 "Inter", system-ui, sans-serif;
-  letter-spacing: 0.08em;
+  font: 700 14px/1 "Inter", system-ui, sans-serif;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #1b1a17;
   background: #f5a623;
   border-radius: 999px;
-  padding: 4px 7px 3px;
+  padding: 3px 7px 2px;
 }
 
 .ops__nav { display: grid; gap: 18px; }
@@ -1188,7 +1188,7 @@ a.ops-alert:hover { background: var(--ops-wash); }
 
 .login__lockup { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--on-noir); }
 .login__lockup .sg-logo { width: 44px; }
-.login__lockup .sg-wm__name { font-size: 22px; }
+.login__lockup .sg-wm__name { font-size: 20px; }
 
 .login__hero { max-width: 520px; }
 .login__hero h1 {
@@ -3067,4 +3067,4 @@ a.ops-today__country { text-decoration: none; }
 .lo-roster__status { font-size: 14px; white-space: nowrap; }
 .lo-roster__empty { padding: 8px; font-size: 14px; }
 @media (max-width: 900px) { .lo-roster { width: auto; max-height: 320px; } }
-.lo-dot__name { font: 600 11px/1 "Inter", system-ui, sans-serif; fill: var(--map-label, currentColor); pointer-events: none; }
+.lo-dot__name { font: 600 14px/1 "Inter", system-ui, sans-serif; fill: var(--map-label, currentColor); pointer-events: none; }

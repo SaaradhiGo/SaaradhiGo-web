@@ -403,7 +403,7 @@ function GoogleLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, 
       const title = dotWords(d, roster);
       const name = roster?.get(d.driver_id)?.name;
       // Round 19: the driver's name under the dot; the full line (plate, type, status) on hover.
-      const label = name ? { text: name, color: palette.label, fontSize: '12px', fontWeight: '600' } : null;
+      const label = name ? { text: name, color: palette.label, fontSize: '14px', fontWeight: '600' } : null;
       const existing = markers.get(d.driver_id);
       if (existing) {
         existing.setPosition(position);
