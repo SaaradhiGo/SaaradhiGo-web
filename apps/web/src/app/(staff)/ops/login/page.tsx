@@ -22,6 +22,7 @@ import {
 } from '@/components/console/icons';
 import { onQaHost } from '@/lib/qaHost';
 import '@/styles/console.css';
+import { BrandWordmark } from '@/components/console/BrandWordmark';
 
 /**
  * Staff sign-in.
@@ -453,9 +454,9 @@ function LoginInner() {
   return (
     <div className="login" data-theme={theme}>
       <aside className="login__brand sg-on-noir">
-        <Link href="/" className="login__lockup" aria-label="Saaradhi Go, public site">
+        <Link href="/" className="login__lockup" aria-label="SaaradhiGo, public site">
           <Logo variant="badge" />
-          <span>Saaradhi Go</span>
+          <BrandWordmark tag="Admin" />
         </Link>
 
         <div className="login__hero">

@@ -41,7 +41,14 @@ vi.mock('@/lib/useLiveOps', () => {
     },
     status: 'ready', error: null,
   };
-  return { useLiveOps: () => live, useHeatmap: () => heat };
+  const roster = {
+    rows: [
+      { driver_id: 7, status: 'on_trip', name: 'Priya K.', plate: 'TS09••12', vehicle_type: 'Sedan', city: 'C' },
+      { driver_id: 8, status: 'online', name: 'Ravi M.', plate: 'TS07••45', vehicle_type: 'Auto', city: 'C' },
+    ],
+    error: null,
+  };
+  return { useLiveOps: () => live, useHeatmap: () => heat, useRoster: () => roster };
 });
 
 beforeEach(() => { window.localStorage.clear(); });
@@ -75,5 +82,19 @@ describe('Live map workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hide the needs attention queue' }));
     expect(screen.getByRole('button', { name: 'Show the needs attention queue' })).toBeTruthy();
     expect(window.localStorage.getItem('lo-queue-collapsed')).toBe('1');
+  });
+
+  it('lists the drivers beside the map with name, plate, type and status, searchable by name or plate', () => {
+    render(<Page />);
+    const list = screen.getByRole('region', { name: 'Drivers on the map' });
+    expect(list.textContent).toContain('Priya K.');
+    expect(list.textContent).toContain('TS09••12 · Sedan');
+    expect(list.textContent).toContain('On a trip');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search drivers by name or plate' }), { target: { value: 'ts07' } });
+    expect(list.textContent).toContain('Ravi M.');
+    expect(list.textContent).not.toContain('Priya K.');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search drivers by name or plate' }), { target: { value: 'priya' } });
+    expect(list.textContent).toContain('Priya K.');
+    expect(list.textContent).not.toContain('Ravi M.');
   });
 });

@@ -180,7 +180,7 @@ const en: SiteCopy = {
   home: {
     titleTop: 'Fair for riders.',
     titleBottom: 'Fair for drivers.',
-    lead: 'See your fare before you book. It stays the same when you arrive.',
+    lead: 'See your fare before you book. Locked when you book. It changes only if your trip changes.',
     leadPhone: 'The fare you book is the fare you pay. Drivers see their earning before they accept.',
     rideNow: 'Ride now',
     schedule: 'Schedule',
@@ -198,7 +198,7 @@ const en: SiteCopy = {
     pinPickup: 'Pickup',
     cardTitle: 'Your driver is on the way',
     cardBody: 'Track the car live on the map',
-    cardLocked: "Fare locked. It won't change.",
+    cardLocked: 'Locked when you book. It changes only if your trip changes.',
     phoneMapNote: 'Driver on the way · fare locked',
     sidesLabel: 'One platform, two sides',
     sidesHeading: 'Honest for the rider. Honest for the driver.',

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ComponentType } from 'react';
 import { Logo } from '@/components/sg/Logo';
+import { BrandWordmark } from './BrandWordmark';
 import { EnvBadge } from '@/components/console/EnvBadge';
 import { ChevronLeft, Close, Menu, PanelLeft } from '@/components/console/icons';
 
@@ -69,11 +70,10 @@ export function Sidebar({
       {/* Named by its own text while that text is visible; only the
           collapsed rail, where the words are hidden, needs a label. */}
       {/* 14 Nov: named at every width; at phone width the CSS hides the words (axe link-name). */}
-      <Link href={home} className="ops__brand" aria-label="Saaradhi Go Admin, home">
+      <Link href={home} className="ops__brand" aria-label="SaaradhiGo Admin, home">
         <Logo variant="badge" />
         <span className="ops__wordmark">
-          Saaradhi Go
-          <small>Admin</small>
+          <BrandWordmark tag="Admin" />
         </span>
       </Link>
 

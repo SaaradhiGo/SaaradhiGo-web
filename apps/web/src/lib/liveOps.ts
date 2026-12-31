@@ -174,6 +174,35 @@ export const CLOSE_NO_CAPABILITY = 4003;
 export const SNAPSHOT_PATH = '/live-ops/admin/snapshot/';
 export const HEATMAP_PATH = '/live-ops/admin/heatmap/';
 export const TICKET_PATH = '/live-ops/admin/ws-ticket/';
+/** Round 19: who each dot is (name, plate, vehicle type, status); masked without pii.view. */
+export const ROSTER_PATH = '/live-ops/admin/roster/';
+
+export type RosterRow = {
+  driver_id: number;
+  status: DotStatus | null;
+  name: string;
+  plate: string;
+  vehicle_type: string;
+  city: string | null;
+};
+
+export function rosterUrl(city: string | null): string {
+  return city ? `${ROSTER_PATH}?city=${encodeURIComponent(city)}` : ROSTER_PATH;
+}
+
+/** A roster row matches a search on its name or plate, ignoring case and spaces. */
+export function rosterMatches(row: RosterRow, query: string): boolean {
+  const q = query.replace(/\s+/g, '').toLowerCase();
+  if (!q) return true;
+  return row.name.replace(/\s+/g, '').toLowerCase().includes(q)
+    || row.plate.replace(/\s+/g, '').toLowerCase().includes(q);
+}
+
+/** The words on a marker: "Priya K. · TS09••12 · Sedan · On a trip". */
+export function rosterLabel(row: RosterRow | undefined, statusWord: string): string | null {
+  if (!row) return null;
+  return [row.name || 'Driver', row.plate, row.vehicle_type, statusWord].filter(Boolean).join(' · ');
+}
 
 export function snapshotUrl(city: string | null): string {
   return city ? `${SNAPSHOT_PATH}?city=${encodeURIComponent(city)}` : SNAPSHOT_PATH;
