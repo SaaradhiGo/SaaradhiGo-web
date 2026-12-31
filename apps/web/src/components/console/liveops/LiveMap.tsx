@@ -6,7 +6,7 @@ import { loadGoogleMaps, mapsConfigured } from '@/lib/googleMaps';
 import { mapStyles, readMapPalette } from '@/lib/mapStyle';
 import {
   STATUS_WORDS, TRIP_STATE_WORDS, cellBounds, cellSentence, shadeLevel,
-  type Dot, type HeatCell, type LiveAlert, type LiveTrip, type ZoneOutline,
+  rosterLabel, type Dot, type HeatCell, type LiveAlert, type LiveTrip, type RosterRow, type ZoneOutline,
 } from '@/lib/liveOps';
 import { boundsOf, makeProjector, ringPath, type Bounds, type Position } from '@/lib/zones';
 import { classWord } from '@/lib/pricingWords';
@@ -51,7 +51,15 @@ type Props = {
   onPick?: (pick: MapPick) => void;
   /** Pan to this point; a new `n` re-pans. */
   follow?: Follow | null;
+  /** Round 19: who each dot is (name, plate, type), from the roster; absent = generic words. */
+  roster?: Map<number, RosterRow>;
 };
+
+/** A dot's words: the roster's "Name · plate · type · status", else "Driver, online, sedan". */
+function dotWords(d: Dot, roster?: Map<number, RosterRow>): string {
+  return rosterLabel(roster?.get(d.driver_id), STATUS_WORDS[d.status])
+    ?? `Driver, ${STATUS_WORDS[d.status].toLowerCase()}${d.vehicle_class ? `, ${classWord(d.vehicle_class)}` : ''}`;
+}
 
 const W = 960;
 const H = 520;
@@ -82,7 +90,7 @@ function pointBounds(points: Position[]): Bounds | null {
   return points.length ? boundsOf([points]) : null;
 }
 
-function OutlineLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, windowMinutes, caption, focus, fill, onPick }: Props) {
+function OutlineLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, windowMinutes, caption, focus, fill, onPick, roster }: Props) {
   const rings = useMemo(() => {
     const picked = focus && focus.length ? zones.filter((z) => z.city && focus.includes(z.city)) : [];
     return (picked.length ? picked : zones).flatMap((z) => toPositions(z.rings));
@@ -164,9 +172,15 @@ function OutlineLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref,
         {layers.drivers ? dots.map((d) => {
           const p = at(d.lat, d.lng);
           if (!inside(p)) return null;
-          const label = `Driver, ${STATUS_WORDS[d.status].toLowerCase()}${d.vehicle_class ? `, ${classWord(d.vehicle_class)}` : ''}`;
+          const label = dotWords(d, roster);
           const href = driverHref(d.driver_id);
-          const circle = <circle cx={p.x} cy={p.y} r={5} className={`lo-dot lo-dot--${d.status}`}><title>{label}</title></circle>;
+          const name = roster?.get(d.driver_id)?.name;
+          const circle = (
+            <>
+              <circle cx={p.x} cy={p.y} r={5} className={`lo-dot lo-dot--${d.status}`}><title>{label}</title></circle>
+              {name ? <text x={p.x} y={p.y + 16} className="lo-dot__name" textAnchor="middle">{name}</text> : null}
+            </>
+          );
           if (onPick) return <g key={d.driver_id} onClick={() => onPick({ kind: 'driver', id: d.driver_id })}>{circle}</g>;
           return href ? (
             // Not a tab stop: there may be two thousand, and the list view carries every one.
@@ -243,7 +257,7 @@ function css(name: string, fallback: string): string {
   return v || fallback;
 }
 
-function GoogleLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, windowMinutes, caption, focus, fill, onPick, follow }: Props) {
+function GoogleLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, windowMinutes, caption, focus, fill, onPick, follow, roster }: Props) {
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<unknown>(null);
   const zoneOverlays = useRef<Overlay[]>([]);
@@ -384,16 +398,21 @@ function GoogleLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, 
       const icon = {
         path: maps.SymbolPath.CIRCLE, scale: 5, fillOpacity: 1, strokeColor: palette.noir, strokeWeight: 1.5,
         fillColor: d.status === 'on_trip' ? palette.gold : palette.pickup,
+        labelOrigin: new maps.Point(0, 3.4),
       };
-      const title = `Driver, ${STATUS_WORDS[d.status].toLowerCase()}${d.vehicle_class ? `, ${classWord(d.vehicle_class)}` : ''}`;
+      const title = dotWords(d, roster);
+      const name = roster?.get(d.driver_id)?.name;
+      // Round 19: the driver's name under the dot; the full line (plate, type, status) on hover.
+      const label = name ? { text: name, color: palette.label, fontSize: '14px', fontWeight: '600' } : null;
       const existing = markers.get(d.driver_id);
       if (existing) {
         existing.setPosition(position);
         existing.setIcon(icon);
         existing.setTitle(title);
+        existing.setLabel(label);
         continue;
       }
-      const marker = new maps.Marker({ position, map: m, icon, title, zIndex: 5 });
+      const marker = new maps.Marker({ position, map: m, icon, title, label, zIndex: 5 });
       marker.addListener('click', () => {
         if (pickRef.current) { pickRef.current({ kind: 'driver', id: d.driver_id }); return; }
         const href = hrefRef.current(d.driver_id);
@@ -401,7 +420,7 @@ function GoogleLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, 
       });
       markers.set(d.driver_id, marker);
     }
-  }, [dots, layers.drivers, themeTick, zones, ensureMap]);
+  }, [dots, layers.drivers, themeTick, zones, ensureMap, roster]);
 
   useEffect(() => {
     const m = map.current as any;

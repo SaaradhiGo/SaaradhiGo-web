@@ -10,9 +10,10 @@ import {
   type QueueItem, type QueueKind, type QueueTab,
 } from '@/lib/liveOps';
 import { useSosAlarm } from '@/lib/useSosAlarm';
-import { useHeatmap, useLiveOps } from '@/lib/useLiveOps';
+import { useHeatmap, useLiveOps, useRoster } from '@/lib/useLiveOps';
 import { AttentionQueue } from '@/components/console/liveops/AttentionQueue';
 import { DetailPanel, type Detail } from '@/components/console/liveops/DetailPanel';
+import { DriverRoster } from '@/components/console/liveops/DriverRoster';
 import { LiveLists, type ListTab } from '@/components/console/liveops/LiveLists';
 import { LiveMap, type Follow, type Layers, type MapPick } from '@/components/console/liveops/LiveMap';
 import { StatusBar, type ChipKey } from '@/components/console/liveops/StatusBar';
@@ -57,6 +58,9 @@ export default function LiveOpsPage() {
   const [follow, setFollow] = useState<Follow | null>(null);
   const live = useLiveOps(city, may);
   const heat = useHeatmap(city, windowMinutes, may);
+  // Round 19: who each dot is, for the markers and the list beside the map (liveops.read only).
+  const roster = useRoster(city, full);
+  const rosterById = useMemo(() => new Map(roster.rows.map((r) => [r.driver_id, r])), [roster.rows]);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -213,7 +217,7 @@ export default function LiveOpsPage() {
             <LiveMap
               fill zones={snapshot?.zones ?? []} dots={dots} trips={trips} alerts={alerts} cells={cells}
               layers={mapLayers} driverHref={driverHref} windowMinutes={windowMinutes} focus={focus}
-              onPick={full ? pick : undefined} follow={follow}
+              onPick={full ? pick : undefined} follow={follow} roster={rosterById}
               caption={full ? 'Live map of drivers, active trips and alerts' : 'Map of demand and supply'}
             />
           )}
@@ -292,6 +296,14 @@ export default function LiveOpsPage() {
             </section>
           ) : null}
         </div>
+
+        {full ? (
+          <DriverRoster
+            rows={roster.rows} error={roster.error}
+            selectedId={sel?.kind === 'driver' ? Number(sel.id) : null}
+            onPick={(id) => setSel({ kind: 'driver', id: String(id) })}
+          />
+        ) : null}
       </div>
     </div>
   );

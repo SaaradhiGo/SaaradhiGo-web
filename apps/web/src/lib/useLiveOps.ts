@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { withScope } from '@/lib/adminScope';
 import {
-  CLOSE_NO_CAPABILITY, FrameBuffer, applyFrames, dotsFrom, heatmapUrl, snapshotUrl, socketUrl,
-  TICKET_PATH, type CityStatus, type DotMap, type Frame, type Heatmap, type Link, type Snapshot, type Ticket,
+  CLOSE_NO_CAPABILITY, FrameBuffer, applyFrames, dotsFrom, heatmapUrl, rosterUrl, snapshotUrl, socketUrl,
+  TICKET_PATH, type CityStatus, type DotMap, type Frame, type Heatmap, type Link, type RosterRow, type Snapshot, type Ticket,
 } from '@/lib/liveOps';
 
 /**
@@ -249,4 +249,34 @@ export function useHeatmap(city: string | null, windowMinutes: number, enabled: 
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return { data, status: state, error, reload };
+}
+
+
+/** Round 19: the live map's driver list (name, plate, type, status), polled with the map. */
+export function useRoster(city: string | null, enabled: boolean, pollMs = 15000) {
+  const [rows, setRows] = useState<RosterRow[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    api.get<{ drivers: RosterRow[] }>(inMarket(rosterUrl(city), city)).then((result) => {
+      if (cancelled) return;
+      setRows(result.drivers ?? []);
+      setError(null);
+    }).catch((err: unknown) => {
+      if (cancelled) return;
+      setError(messageOf(err, 'We could not load the driver list.'));
+    });
+    return () => { cancelled = true; };
+  }, [enabled, city, tick]);
+
+  useEffect(() => {
+    if (!enabled || !pollMs) return;
+    const timer = setInterval(() => setTick((t) => t + 1), pollMs);
+    return () => clearInterval(timer);
+  }, [enabled, pollMs]);
+
+  return { rows, error };
 }

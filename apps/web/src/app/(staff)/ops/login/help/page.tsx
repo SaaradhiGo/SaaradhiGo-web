@@ -6,6 +6,7 @@ import { EnvBadge } from '@/components/console/EnvBadge';
 import { useTheme } from '@/lib/consolePrefs';
 import { SUPPORT_EMAIL } from '@/lib/support';
 import '@/styles/console.css';
+import { BrandWordmark } from '@/components/console/BrandWordmark';
 
 /**
  * "Get help signing in."
@@ -21,9 +22,9 @@ export default function LoginHelpPage() {
   return (
     <div className="login" data-theme={theme}>
       <aside className="login__brand sg-on-noir">
-        <Link href="/ops/login" className="login__lockup" aria-label="Saaradhi Go, back to sign in">
+        <Link href="/ops/login" className="login__lockup" aria-label="SaaradhiGo, back to sign in">
           <Logo variant="badge" />
-          <span>Saaradhi Go</span>
+          <BrandWordmark tag="Admin" />
         </Link>
         <div className="login__hero">
           <h1>SaaradhiGo <em>Admin</em></h1>

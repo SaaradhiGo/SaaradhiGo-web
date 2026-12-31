@@ -63,18 +63,25 @@
 /* The mark is a <span> carrying a CSS mask, not an <img>. Sizing `svg, img`
    meant it collapsed to zero width and the sidebar showed bare text. */
 .ops__brand .sg-logo { width: 34px; flex: none; }
-.ops__wordmark {
-  display: grid; gap: 1px;
-  font: 600 16px/1 var(--font-brand);
-  letter-spacing: 0.06em;
-  color: var(--gold-500);
-  white-space: nowrap;
+.ops__wordmark { display: grid; white-space: nowrap; }
+
+/* Round 19: brand-v2 wordmark (components/console/BrandWordmark.tsx), as in the apps:
+   "Saaradhi" in the surface's text colour, "Go" always amber, a small ADMIN tag. */
+.sg-wm { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.sg-wm__name {
+  font: 900 20px/1.1 "Inter", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--on-noir);
 }
-.ops__wordmark small {
-  font: 600 14px/1.3 var(--font-sans);
+.sg-wm__go { color: var(--gold-500); }
+.sg-wm__tag {
+  font: 700 14px/1 "Inter", system-ui, sans-serif;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--on-noir-muted);
+  color: var(--noir);
+  background: var(--gold-500);
+  border-radius: 999px;
+  padding: 3px 7px 2px;
 }
 
 .ops__nav { display: grid; gap: 18px; }
@@ -1181,11 +1188,7 @@ a.ops-alert:hover { background: var(--ops-wash); }
 
 .login__lockup { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--on-noir); }
 .login__lockup .sg-logo { width: 44px; }
-.login__lockup span {
-  font: 600 20px/1 var(--font-brand);
-  letter-spacing: 0.06em;
-  color: var(--gold-500);
-}
+.login__lockup .sg-wm__name { font-size: 20px; }
 
 .login__hero { max-width: 520px; }
 .login__hero h1 {
@@ -3049,3 +3052,19 @@ a.ops-today__country { text-decoration: none; }
   .sa-mapbar .ops-linkbtn, .sa-name__add { min-height: 44px; display: inline-flex; align-items: center; }
   .sa-advanced > summary { line-height: 32px; }
 }
+
+/* Round 19: the driver list beside the live map (DriverRoster.tsx). */
+.lo-roster { flex: none; width: 280px; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--ops-bg-field); }
+.lo-roster__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lo-roster__count { font-size: 14px; color: var(--on-noir-muted); }
+.lo-roster__search .ops-input { width: 100%; min-height: 44px; }
+.lo-roster__list { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: grid; gap: 2px; align-content: start; }
+.lo-roster__row { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.lo-roster__row:hover, .lo-roster__row[aria-pressed='true'] { background: var(--gold-soft, rgba(245, 166, 35, 0.12)); }
+.lo-roster__who { flex: 1; min-width: 0; display: grid; }
+.lo-roster__name { font-weight: 600; overflow-wrap: anywhere; }
+.lo-roster__car { font-size: 14px; color: var(--on-noir-muted); overflow-wrap: anywhere; }
+.lo-roster__status { font-size: 14px; white-space: nowrap; }
+.lo-roster__empty { padding: 8px; font-size: 14px; }
+@media (max-width: 900px) { .lo-roster { width: auto; max-height: 320px; } }
+.lo-dot__name { font: 600 14px/1 "Inter", system-ui, sans-serif; fill: var(--map-label, currentColor); pointer-events: none; }
