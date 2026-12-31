@@ -3056,8 +3056,8 @@ a.ops-today__country { text-decoration: none; }
 /* Round 19: the driver list beside the live map (DriverRoster.tsx). */
 .lo-roster { flex: none; width: 280px; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--ops-bg-field); }
 .lo-roster__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.lo-roster__count { font-size: 14px; color: var(--text-muted, var(--on-noir-muted)); }
-.lo-roster__search .ops-input { width: 100%; min-height: 40px; }
+.lo-roster__count { font-size: 14px; color: var(--on-noir-muted); }
+.lo-roster__search .ops-input { width: 100%; min-height: 44px; }
 .lo-roster__list { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: grid; gap: 2px; align-content: start; }
 .lo-roster__row { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .lo-roster__row:hover, .lo-roster__row[aria-pressed='true'] { background: var(--gold-soft, rgba(245, 166, 35, 0.12)); }
