@@ -3063,7 +3063,7 @@ a.ops-today__country { text-decoration: none; }
 .lo-roster__row:hover, .lo-roster__row[aria-pressed='true'] { background: var(--gold-soft, rgba(245, 166, 35, 0.12)); }
 .lo-roster__who { flex: 1; min-width: 0; display: grid; }
 .lo-roster__name { font-weight: 600; overflow-wrap: anywhere; }
-.lo-roster__car { font-size: 14px; color: var(--text-muted, inherit); overflow-wrap: anywhere; }
+.lo-roster__car { font-size: 14px; color: var(--on-noir-muted); overflow-wrap: anywhere; }
 .lo-roster__status { font-size: 14px; white-space: nowrap; }
 .lo-roster__empty { padding: 8px; font-size: 14px; }
 @media (max-width: 900px) { .lo-roster { width: auto; max-height: 320px; } }
