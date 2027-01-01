@@ -8,9 +8,6 @@ import { Button } from '@/components/sg/Button';
 import { nationalLooksValid, toE164 } from '@/lib/markets';
 import {
   messageFor,
-  otpSendingEnabled,
-  phoneAllowedForOtp,
-  qaTestPhones,
   sendPublicOtp,
   updateProfile,
   verifyPublicOtp,
@@ -60,8 +57,6 @@ export function GuestCheckout({
   fareLabel?: string | null;
 }) {
   const { markets, failed: marketsFailed } = usePhoneMarkets();
-  const smsToAnyone = otpSendingEnabled();
-  const testPhones = qaTestPhones();
 
   const [fullName, setFullName] = useState('');
   const [marketingSms, setMarketingSms] = useState(false);
@@ -81,7 +76,6 @@ export function GuestCheckout({
 
   const market = markets?.countries.find((m) => m.code === country);
   const phone = toE164(market, national);
-  const canSendCode = phoneAllowedForOtp(phone);
 
   async function onSendCode(e: React.FormEvent) {
     e.preventDefault();
@@ -180,14 +174,6 @@ export function GuestCheckout({
 
       {error && <Alert kind="error">{error}</Alert>}
 
-      {!smsToAnyone && (
-        <Alert kind="info">
-          {testPhones.length > 0
-            ? 'This environment does not text the public, so guest booking works here for approved QA test numbers only.'
-            : 'This environment does not text the public. Sign in with your email and password instead.'}
-        </Alert>
-      )}
-
       <Field
         label="Your name"
         name="guestName"
@@ -222,17 +208,9 @@ export function GuestCheckout({
         help="For your receipt. Leave it blank if you would rather not."
       />
 
-      <SubmitButton busy={busy} busyLabel="Sending…" disabled={!canSendCode}>
+      <SubmitButton busy={busy} busyLabel="Sending…">
         Send code
       </SubmitButton>
-
-      {!canSendCode && national.trim() !== '' && (
-        <p className="help">
-          {testPhones.length > 0
-            ? 'That number is not an approved QA test number on this environment.'
-            : 'This environment cannot text anyone.'}
-        </p>
-      )}
 
       <div className="border-t border-line pt-sg-4 grid gap-sg-2">
         <Button variant="secondary" block onClick={onSignIn}>

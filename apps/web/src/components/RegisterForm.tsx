@@ -15,9 +15,6 @@ import {
   PublicRole,
   looksLikeEmail,
   messageFor,
-  otpSendingEnabled,
-  phoneAllowedForOtp,
-  qaTestPhones,
   registerAccount,
   sendPublicOtp,
   signInWithEmail,
@@ -87,8 +84,6 @@ const FIELD_MAP: Record<string, string> = {
 export default function RegisterForm({ role }: { role: PublicRole }) {
   const search = useSearchParams();
   const { markets, failed: marketsFailed } = usePhoneMarkets();
-  const smsToAnyone = otpSendingEnabled();
-  const testPhones = qaTestPhones();
 
   const home = role === 'driver' ? '/driver' : '/ride';
   const next = safeReturnTo(search.get('next'), home);
@@ -365,8 +360,6 @@ export default function RegisterForm({ role }: { role: PublicRole }) {
     );
   }
 
-  const phoneUsable = phoneAllowedForOtp(toE164(market, national));
-
   return (
     <form
       onSubmit={tab === 'email' ? onCreateAccount : onSendCode}
@@ -414,7 +407,7 @@ export default function RegisterForm({ role }: { role: PublicRole }) {
           onNationalChange={setNational}
           error={errors.phone}
           label={tr('Mobile number')}
-          help={tab === 'email' || smsToAnyone ? tr('We text a code to confirm it.') : 'QA test numbers get a fixed code, no SMS.'}
+          help={tr('We text a code to confirm it.')}
         />
         <span className="s-only-desk" aria-hidden="true" />
 
@@ -462,41 +455,17 @@ export default function RegisterForm({ role }: { role: PublicRole }) {
 
       {tab === 'email' ? (
         <>
-          {/* The number is proved by SMS before the account exists, so a number
-              this environment cannot text cannot sign up here either. */}
-          <SubmitButton busy={busy} busyLabel="Sending a code…" disabled={!phoneUsable && national.trim() !== ''}>
+          {/* The number is proved by a code before the account exists; the server says if it
+              cannot text this number (round 22: the same rule as the apps). */}
+          <SubmitButton busy={busy} busyLabel="Sending a code…">
             {tr('Create account')}
           </SubmitButton>
-          {!phoneUsable && national.trim() !== '' && (
-            <p className="s-help">
-              {testPhones.length > 0
-                ? 'This environment texts approved QA test numbers only, and the number must be confirmed by text.'
-                : 'This environment cannot text anyone, and the number must be confirmed by text.'}
-            </p>
-          )}
         </>
       ) : (
         <>
-          {!smsToAnyone && (
-            <Alert kind="info">
-              {testPhones.length > 0
-                ? 'This environment does not text the public. Mobile sign-up works here for approved QA test numbers only.'
-                : 'This environment does not text the public. Sign up with your email instead.'}
-            </Alert>
-          )}
-          {/* Disabled rather than failing on press: a tester typing a real
-              number into an environment that texts nobody used to get an
-              error that read like a broken product. */}
-          <SubmitButton busy={busy} busyLabel="Sending…" disabled={!phoneUsable && national.trim() !== ''}>
+          <SubmitButton busy={busy} busyLabel="Sending…">
             Send code
           </SubmitButton>
-          {!phoneUsable && national.trim() !== '' && (
-            <p className="s-help">
-              {testPhones.length > 0
-                ? 'That number is not an approved QA test number on this environment. Sign up with your email instead.'
-                : 'This environment cannot text anyone. Sign up with your email instead.'}
-            </p>
-          )}
         </>
       )}
 

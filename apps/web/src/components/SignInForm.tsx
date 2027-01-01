@@ -16,9 +16,6 @@ import {
   isUnverified,
   looksLikeEmail,
   messageFor,
-  otpSendingEnabled,
-  phoneAllowedForOtp,
-  qaTestPhones,
   sendPublicOtp,
   signInWithEmail,
   establishServerSession,
@@ -67,8 +64,6 @@ export default function SignInForm({ role }: { role: PublicRole }) {
   // mobile sign-in at all -- while every existing account was created with a
   // phone number. The tab is shown, and the limitation is stated where it
   // applies instead of being hidden by removing the feature.
-  const smsToAnyone = otpSendingEnabled();
-  const testPhones = qaTestPhones();
 
   // Preselect whatever the server says the default market is, once known.
   // Defaulting to a country before the answer arrives is the India-only
@@ -83,7 +78,6 @@ export default function SignInForm({ role }: { role: PublicRole }) {
   const phone = toE164(market, national);
   // Whether THIS number can be sent a code here, not merely whether the
   // feature exists.
-  const canSendCode = phoneAllowedForOtp(phone);
 
   // Still signed in from before a deploy (the role cookie's key changes with
   // each build): hand the token over again and carry on, no form needed.
@@ -252,21 +246,6 @@ export default function SignInForm({ role }: { role: PublicRole }) {
         </form>
       ) : stage === 'phone' ? (
         <form onSubmit={submitPhone} className="s-form" noValidate>
-          {!smsToAnyone && (
-            <Alert kind="info">
-              {testPhones.length > 0 ? (
-                <>
-                  This environment does not text the public. Mobile sign-in
-                  works here for approved QA test numbers only.
-                </>
-              ) : (
-                <>
-                  This environment does not text the public. Use your email and
-                  password to sign in.
-                </>
-              )}
-            </Alert>
-          )}
           <PhoneField
             markets={markets}
             failed={marketsFailed}
@@ -274,28 +253,14 @@ export default function SignInForm({ role }: { role: PublicRole }) {
             onCountryChange={setCountry}
             national={national}
             onNationalChange={setNational}
-            help={
-              smsToAnyone
-                ? 'We will text you a 6-digit code.'
-                : 'Approved QA test numbers receive a fixed code without an SMS being sent.'
-            }
+            help="We will text you a 6-digit code."
           />
-          {/* The button is disabled rather than merely failing on press.
-              It used to be live for every number on an environment that
-              texts nobody, so a tester typed a real number, pressed Send
-              code and got an error that looked like a product fault. Now
-              the control states the rule before it is used. */}
+          {/* Round 22 (owner): the same rule as the apps, decided by the server (India: any +91
+              gets a real code; US: the fixed test numbers until Twilio). Its answer is shown. */}
           <SmsConsent marketing={marketingSms} onMarketing={setMarketingSms} us={phone.startsWith('+1')} />
-          <SubmitButton busy={busy} busyLabel="Sending…" disabled={!canSendCode}>
+          <SubmitButton busy={busy} busyLabel="Sending…">
             Send code
           </SubmitButton>
-          {!canSendCode && national.trim() !== '' && (
-            <p className="caption text-ink-subtle">
-              {testPhones.length > 0
-                ? 'That number is not an approved QA test number on this environment. Sign in with your email and password instead.'
-                : 'This environment cannot text anyone. Sign in with your email and password instead.'}
-            </p>
-          )}
         </form>
       ) : (
         <form onSubmit={submitCode} className="s-form" noValidate>

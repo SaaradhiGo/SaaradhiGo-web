@@ -24,8 +24,6 @@ vi.mock('@/lib/publicAuth', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/publicAuth')>();
   return {
     ...original,
-    phoneAllowedForOtp: () => true,
-    otpSendingEnabled: () => true,
     sendPublicOtp: vi.fn(async (phone: string) => { calls.push(`otp:${phone}`); return {}; }),
     verifyPhoneForSignup: vi.fn(async (phone: string, otp: string) => {
       calls.push(`verify:${phone}:${otp}`);

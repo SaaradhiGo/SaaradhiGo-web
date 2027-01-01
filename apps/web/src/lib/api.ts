@@ -257,7 +257,7 @@ export class ApiError extends Error {
      * `setup` (20 Nov): the QR code for a new operator's authenticator,
      * sent with AUTH_MFA_REQUIRED after the password was proved.
      */
-    public detail: { setup?: MfaSetup } | null = null,
+    public detail: { setup?: MfaSetup; canSignInWithPhone?: boolean } | null = null,
   ) {
     super(message);
   }
@@ -403,6 +403,8 @@ async function callForm<T>(
       authored ? err.message : `HTTP ${resp.status}`,
       authored,
       typeof err.field === 'string' && err.field !== 'general' ? err.field : null,
+      // Round 22: a rider's own number on another account may be signed in with instead.
+      typeof err.can_sign_in_with_phone === 'boolean' ? { canSignInWithPhone: err.can_sign_in_with_phone } : null,
     );
   }
   return (json?.data ?? json) as T;
