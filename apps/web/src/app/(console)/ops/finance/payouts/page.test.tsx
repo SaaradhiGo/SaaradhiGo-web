@@ -144,3 +144,39 @@ describe('a US payout (round 20)', () => {
     expect(screen.queryByText('Missing')).toBeNull();
   });
 });
+
+describe('re-checking a US payout with Stripe (round 21)', () => {
+  it('posts the re-check and says what Stripe said', async () => {
+    const US = { ...ROW, id: 5, public_ref: 'PO-TV-TEST', city: { code: 'US-ID-TV', name: 'Treasure Valley' },
+      amount_minor: 2530, currency: 'USD', status: 'completed', status_label: 'Paid', upi_id: null };
+    const posts: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const path = new URL(String(url).split('?to=').pop()!, 'http://x').pathname;
+      let data: unknown = { count: 0, results: [] };
+      if (init?.method === 'POST') { posts.push(path); data = { outcome: 'still_paid', withdrawal: US }; }
+      else if (path.endsWith('/payments/admin/payouts/5/')) data = { ...US, transactions: [], history: [], driver_phone: '' };
+      else if (path.endsWith('/payments/admin/payouts/')) data = { count: 1, results: [US], tabs: [] };
+      return { ok: true, status: 200, json: async () => ({ status: 'success', data }) };
+    }));
+    render(<PayoutsPage />);
+    fireEvent.click(await screen.findByText('PO-TV-TEST'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Re-check with Stripe' }));
+    expect(await screen.findByText('Stripe confirms the transfer. Still paid; nothing changed.')).toBeTruthy();
+    expect(posts.some((p) => p.endsWith('/payments/admin/payouts/5/recheck/'))).toBe(true);
+  });
+
+  it('is not offered for an India payout', async () => {
+    const IN = { ...ROW, status: 'completed', status_label: 'Paid' };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const path = new URL(String(url).split('?to=').pop()!, 'http://x').pathname;
+      let data: unknown = { count: 0, results: [] };
+      if (path.endsWith('/payments/admin/payouts/31/')) data = { ...IN, transactions: [], history: [], driver_phone: '' };
+      else if (path.endsWith('/payments/admin/payouts/')) data = { count: 1, results: [IN], tabs: [] };
+      return { ok: true, status: 200, json: async () => ({ status: 'success', data }) };
+    }));
+    render(<PayoutsPage />);
+    fireEvent.click(await screen.findByText('PO-HYD-M3XA'));
+    await screen.findByRole('complementary', { name: 'Payout' });
+    expect(screen.queryByRole('button', { name: 'Re-check with Stripe' })).toBeNull();
+  });
+});
