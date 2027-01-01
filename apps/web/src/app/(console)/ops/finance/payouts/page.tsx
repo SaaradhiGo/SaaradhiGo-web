@@ -8,7 +8,7 @@ import { ApiError, api } from '@/lib/api';
 import { currentScope, useAdminAccess, withScope } from '@/lib/adminScope';
 import { cityTimeZone, stamp, timeZoneFor } from '@/lib/consoleTime';
 import {
-  PAYOUT_LABEL, type ListFilters, ageLabel, apiPath, cityName, formatMinor, formatWhole, payoutTone,
+  PAYOUT_LABEL, type ListFilters, ageLabel, apiPath, canActOnPayouts, cityName, formatMinor, formatWhole, payoutTone,
 } from '@/lib/finance';
 import {
   NO_POLICY_WORDS, RETRY_NOTE, bulkApprovable, bulkCurrencyProblem, bulkRejectable, payoutActions,
@@ -138,6 +138,20 @@ const whoOf = (r: Row) => r.driver_name || 'Driver';
 const exact = (r: Row) => formatMinor(r.amount_minor, r.currency);
 /** Round 20: a dollar payout goes to the driver's Stripe account, never a UPI handle or typed bank account. */
 const isStripe = (r: Pick<Row, 'currency'>) => (r.currency || '').toUpperCase() === 'USD';
+
+// Round 21: a US payout that went out (or was refunded) can be re-checked with Stripe.
+const RECHECKABLE = ['processed', 'completed', 'failed', 'rejected', 'reversed', 'conflict'];
+const canRecheck = (r: Pick<Row, 'currency' | 'status'>) => isStripe(r) && RECHECKABLE.includes(String(r.status));
+
+const RECHECK_TEXT: Record<string, string> = {
+  still_paid: 'Stripe confirms the transfer. Still paid; nothing changed.',
+  paid: 'Stripe confirms the transfer. Marked paid.',
+  reversed: 'Stripe says the transfer was reversed. The amount is back in the driver\'s balance.',
+  still_refunded: 'Stripe says the transfer was reversed; it is already refunded here. Nothing changed.',
+  conflict: 'Stripe says the transfer went through, but it was refunded here. Frozen for Finance to decide.',
+  needs_review: 'Stripe and our record disagree. Nothing moved; Finance has an alert to check it.',
+  unknown: 'Stripe did not answer. Nothing changed; try again later.',
+};
 
 function aprNotice(id: number, tail: string): ReactNode {
   return (
@@ -530,6 +544,19 @@ function PayoutRecord({ row, onClose, onChanged }: {
     }
   }
 
+  async function recheck() {
+    setBusy(true);
+    setActionError(null);
+    try {
+      const body = await api.post<{ outcome: string }>(`/payments/admin/payouts/${row.id}/recheck/`, {});
+      await onChanged({ kind: 'done', text: RECHECK_TEXT[body.outcome] ?? 'Re-checked with Stripe.' });
+    } catch (err) {
+      setActionError(failureText(err, 'That did not go through. Nothing was changed.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function approveNow() {
     if (selfId === null) return;
     setBusy(true);
@@ -572,6 +599,10 @@ function PayoutRecord({ row, onClose, onChanged }: {
           {can.retry && (
             <button type="button" className="sg-btn sg-btn--secondary sg-btn--sm" disabled={busy}
               onClick={() => { setActing('retry'); setNote(''); }}>Retry payout…</button>
+          )}
+          {canActOnPayouts(access) && canRecheck(current) && (
+            <button type="button" className="sg-btn sg-btn--secondary sg-btn--sm" disabled={busy}
+              onClick={() => { void recheck(); }}>Re-check with Stripe</button>
           )}
           {can.investigate && (
             <button type="button" className="sg-btn sg-btn--ghost sg-btn--sm" disabled={busy}
