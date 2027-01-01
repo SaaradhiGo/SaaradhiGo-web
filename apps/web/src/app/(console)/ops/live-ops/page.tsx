@@ -119,10 +119,10 @@ export default function LiveOpsPage() {
     if (!sel) return null;
     if (sel.kind === 'alert') { const alert = alerts.find((a) => String(a.id) === sel.id); return alert ? { kind: 'alert', alert } : null; }
     if (sel.kind === 'trip') { const trip = trips.find((t) => String(t.id) === sel.id); return trip ? { kind: 'trip', trip } : null; }
-    if (sel.kind === 'driver') { const dot = dots.find((d) => String(d.driver_id) === sel.id); return dot ? { kind: 'driver', dot } : null; }
+    if (sel.kind === 'driver') { const dot = dots.find((d) => String(d.driver_id) === sel.id); return dot ? { kind: 'driver', dot, who: rosterById.get(dot.driver_id) } : null; }
     const cell = cells.find((c) => `${c.row}:${c.col}` === sel.id);
     return cell ? { kind: 'cell', cell } : null;
-  }, [sel, alerts, trips, dots, cells]);
+  }, [sel, alerts, trips, dots, cells, rosterById]);
 
   useEffect(() => {
     if (!sel) return;
