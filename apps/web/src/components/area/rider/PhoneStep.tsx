@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTr } from '@/i18n/website';
 import { ApiError } from '@/lib/api';
 import { changePhone } from '@/lib/area/rider';
-import { messageFor, sendPublicOtp } from '@/lib/publicAuth';
+import { clearRiderTokens, messageFor, sendPublicOtp } from '@/lib/publicAuth';
 
 /** The calling code from the ride's city (11 Nov): +91 in India, +1 in the USA. */
 const CALLING: Record<string, { code: string; digits: number }> = { IN: { code: '91', digits: 10 }, US: { code: '1', digits: 10 } };
@@ -23,6 +24,9 @@ export function PhoneStep({ country, onDone, onClose }: { country: string; onDon
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ field: 'phone' | 'code'; text: string } | null>(null);
+  // Round 22: the number has its own account with trips: sign in with it, never a dead end.
+  const [otherAccount, setOtherAccount] = useState(false);
+  const router = useRouter();
   const codeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -52,9 +56,8 @@ export function PhoneStep({ country, onDone, onClose }: { country: string; onDon
       setWait(RESEND_AFTER_S);
       setTimeout(() => codeRef.current?.focus(), 0);
     } catch (err) {
-      const off = err instanceof ApiError && err.code === 'OTP_SENDING_DISABLED';
-      setError({ field: 'phone', text: off ? tr('This number cannot get a code here. Use an approved test number.')
-        : messageFor(err, tr('We could not send the code. Try again.')) });
+      // Round 22: the server's own reason (the same rule as the apps), never a test-number note.
+      setError({ field: 'phone', text: messageFor(err, tr('We could not send the code. Try again.')) });
     } finally {
       setBusy(false);
     }
@@ -73,6 +76,7 @@ export function PhoneStep({ country, onDone, onClose }: { country: string; onDon
       const taken = err instanceof ApiError && err.code === 'AUTH_PHONE_TAKEN';
       setError({ field: taken ? 'phone' : 'code', text: messageFor(err, tr('That code did not work.')) });
       if (taken) { setSent(false); setCode(''); }
+      setOtherAccount(taken && err instanceof ApiError && err.detail?.canSignInWithPhone === true);
     } finally {
       setBusy(false);
     }
@@ -94,6 +98,12 @@ export function PhoneStep({ country, onDone, onClose }: { country: string; onDon
           </span>
         </label>
         {error?.field === 'phone' && <p id="phone-step-err" className="a14 ared">{error.text}</p>}
+        {otherAccount && (
+          <button type="button" className="abtn abtn--ghost" data-testid="phone-step-sign-in"
+            onClick={() => { clearRiderTokens(); router.push('/sign-in?next=%2Fride'); }}>
+            {tr('Sign in with this number')}
+          </button>
+        )}
         {sent && (
           <>
             <label className="acol" style={{ gap: 6 }}>

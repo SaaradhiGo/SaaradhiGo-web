@@ -109,10 +109,6 @@ export type RegisterInput = {
 };
 
 /** Sending an SMS costs money and reaches a real handset, so it is opt-in. */
-export function otpSendingEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_ALLOW_OTP_SEND === 'true';
-}
-
 export function looksLikePhone(value: string): boolean {
   return /^\+\d{8,15}$/.test(value.replace(/[\s-]/g, ''));
 }
@@ -356,27 +352,9 @@ export async function registerRider(input: { fullName: string; email: string; pa
  * stops the UI from offering a journey that would fail, and lets the mobile
  * route be exercised in QA without sending a message to a real handset.
  */
-export function qaTestPhones(): string[] {
-  return (process.env.NEXT_PUBLIC_QA_TEST_PHONES || '')
-    .split(',')
-    .map((v) => normalisePhone(v))
-    .filter(Boolean);
-}
-
-export function phoneAllowedForOtp(phone: string): boolean {
-  if (otpSendingEnabled()) return true;
-  return qaTestPhones().includes(normalisePhone(phone));
-}
-
+/** Round 22 (owner): the website follows the apps. The server decides who gets a code (India: any
+ * +91, with its limits; US: the fixed test numbers until Twilio) and says why when it cannot. */
 export async function sendPublicOtp(phone: string, role: PublicRole) {
-  if (!phoneAllowedForOtp(phone)) {
-    throw new ApiError(
-      0,
-      'OTP_SENDING_DISABLED',
-      'This environment does not send text messages to the public. Sign in '
-        + 'with your email and password, or use an approved QA test number.',
-    );
-  }
   return publicApi.post<{ message?: string }>('/auth/otp/', {
     phone_number: normalisePhone(phone),
     role,
