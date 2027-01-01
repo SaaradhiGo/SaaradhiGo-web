@@ -56,6 +56,11 @@ type Props = {
 };
 
 /** A dot's words: the roster's "Name · plate · type · status", else "Driver, online, sedan". */
+/** Zoom from which the Google map writes each driver's name under the dot. */
+const NAME_ZOOM = 14;
+/** The drawn overview (no Google Maps) names dots only when there are this few. */
+const SVG_NAME_LIMIT = 6;
+
 function dotWords(d: Dot, roster?: Map<number, RosterRow>): string {
   return rosterLabel(roster?.get(d.driver_id), STATUS_WORDS[d.status])
     ?? `Driver, ${STATUS_WORDS[d.status].toLowerCase()}${d.vehicle_class ? `, ${classWord(d.vehicle_class)}` : ''}`;
@@ -174,7 +179,7 @@ function OutlineLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref,
           if (!inside(p)) return null;
           const label = dotWords(d, roster);
           const href = driverHref(d.driver_id);
-          const name = roster?.get(d.driver_id)?.name;
+          const name = dots.length <= SVG_NAME_LIMIT ? roster?.get(d.driver_id)?.name : undefined;
           const circle = (
             <>
               <circle cx={p.x} cy={p.y} r={5} className={`lo-dot lo-dot--${d.status}`}><title>{label}</title></circle>
@@ -267,6 +272,9 @@ function GoogleLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, 
   const driverMarkers = useRef(new Map<number, any>());
   const fitted = useRef(false);
   const [themeTick, setThemeTick] = useState(0);
+  // Round 19 (QA proof): names under every dot piled up into one unreadable smear at city zoom.
+  // They show once the map is zoomed in to street level; the hover title and the list cover the rest.
+  const [namesOn, setNamesOn] = useState(false);
   const hrefRef = useRef(driverHref);
   hrefRef.current = driverHref;
   const pickRef = useRef(onPick);
@@ -287,6 +295,8 @@ function GoogleLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, 
         center: { lat: 20.5, lng: 78.9 }, zoom: 5, disableDefaultUI: true, zoomControl: true,
         gestureHandling: 'cooperative', clickableIcons: false, styles: mapStyles(palette),
       });
+      const m = map.current as any;
+      m.addListener('zoom_changed', () => setNamesOn((m.getZoom?.() ?? 0) >= NAME_ZOOM));
     } else {
       (map.current as any).setOptions({ styles: mapStyles(palette) });
     }
@@ -403,7 +413,7 @@ function GoogleLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, 
       const title = dotWords(d, roster);
       const name = roster?.get(d.driver_id)?.name;
       // Round 19: the driver's name under the dot; the full line (plate, type, status) on hover.
-      const label = name ? { text: name, color: palette.label, fontSize: '14px', fontWeight: '600' } : null;
+      const label = name && namesOn ? { text: name, color: palette.label, fontSize: '14px', fontWeight: '600' } : null;
       const existing = markers.get(d.driver_id);
       if (existing) {
         existing.setPosition(position);
@@ -420,7 +430,7 @@ function GoogleLiveMap({ zones, dots, trips, alerts, cells, layers, driverHref, 
       });
       markers.set(d.driver_id, marker);
     }
-  }, [dots, layers.drivers, themeTick, zones, ensureMap, roster]);
+  }, [dots, layers.drivers, themeTick, zones, ensureMap, roster, namesOn]);
 
   useEffect(() => {
     const m = map.current as any;

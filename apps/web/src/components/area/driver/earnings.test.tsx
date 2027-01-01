@@ -113,7 +113,8 @@ describe('earnings', () => {
     expect(fee).not.toMatch(/(^|\D)2\s+Oct/);
     expect(fee).toContain('−₹49');
     // 8 Dec review: the day once, the trip by its reference, dates in words.
-    expect(fee).toMatch(/1 Oct: daily pass ₹49/);
+    // The year shows once 1 Oct 2026 is not in the current year (failed from 1 Jan 2027).
+    expect(fee).toMatch(/1 Oct(, 2026)?: daily pass ₹49/);
     expect(fee.match(/1\s+Oct/g)).toHaveLength(1);
     expect(sheet).toContain('1 Oct 2026 · HYD-7K2M');
     expect(sheet).not.toContain('#14012');
