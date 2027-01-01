@@ -136,6 +136,8 @@ function waitedFor(iso: string | null): string {
 
 const whoOf = (r: Row) => r.driver_name || 'Driver';
 const exact = (r: Row) => formatMinor(r.amount_minor, r.currency);
+/** Round 20: a dollar payout goes to the driver's Stripe account, never a UPI handle or typed bank account. */
+const isStripe = (r: Pick<Row, 'currency'>) => (r.currency || '').toUpperCase() === 'USD';
 
 function aprNotice(id: number, tail: string): ReactNode {
   return (
@@ -275,7 +277,9 @@ function PayoutsInner() {
     { key: 'status', label: 'Status', render: (w) => <PayoutStatus w={w} /> },
     {
       key: 'details', label: 'Payout details',
-      render: (w) => (w.upi_id || w.bank_account ? <StatusChip tone="good">On file</StatusChip> : <StatusChip tone="caution">Missing</StatusChip>),
+      // Round 20: US drivers are paid to their Stripe account (the server checks it before release), never UPI.
+      render: (w) => (isStripe(w) ? <StatusChip tone="info">Stripe</StatusChip>
+        : w.upi_id || w.bank_account ? <StatusChip tone="good">On file</StatusChip> : <StatusChip tone="caution">Missing</StatusChip>),
     },
     { key: 'city', label: 'City', sortKey: 'city', render: (w) => cityName(w.city) },
     { key: 'age', label: 'Waiting', num: true, render: (w) => ageLabel(w.age_seconds) },
@@ -657,7 +661,9 @@ function PayoutRecord({ row, onClose, onChanged }: {
               <RecordFacts rows={[
                 ['Driver', <PageLink key="d" page="drivers" href={`/ops/drivers/${row.driver_id}`}>{whoOf(row)} ({refFrom(row, 'driver_ref', 'Driver')})</PageLink>],
                 ['Phone', detail ? <Revealable key="p" value={detail.driver_phone || '—'} label="driver phone" target={target} field="driver_phone" /> : '—'],
-                ['Pays to', row.payout_method === 'bank'
+                ['Pays to', isStripe(row)
+                  ? 'Stripe (the driver\'s connected account)'
+                  : row.payout_method === 'bank'
                   ? (row.bank_account || 'No bank account on file')
                   : row.upi_id
                     ? <Revealable key="u" value={row.upi_id} label="UPI handle" target={target} field="upi_id" />

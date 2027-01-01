@@ -124,3 +124,23 @@ describe('payout release by the sole Super Admin', () => {
     expect(screen.queryByText(/Waiting for a second finance admin/)).toBeNull();
   });
 });
+
+describe('a US payout (round 20)', () => {
+  it('shows Stripe, never "Missing" or "No UPI on file"', async () => {
+    const US = { ...ROW, id: 5, public_ref: 'PO-TV-TEST', city: { code: 'US-ID-TV', name: 'Treasure Valley' },
+      amount_minor: 2530, currency: 'USD', status: 'completed', status_label: 'Paid', upi_id: null };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const path = new URL(String(url).split('?to=').pop()!, 'http://x').pathname;
+      let data: unknown = { count: 0, results: [] };
+      if (path.endsWith('/payments/admin/payouts/5/')) data = { ...US, transactions: [], history: [], driver_phone: '' };
+      else if (path.endsWith('/payments/admin/payouts/')) data = { count: 1, results: [US], tabs: [] };
+      return { ok: true, status: 200, json: async () => ({ status: 'success', data }) };
+    }));
+    render(<PayoutsPage />);
+    fireEvent.click(await screen.findByText('PO-TV-TEST'));
+    const record = await screen.findByRole('complementary', { name: 'Payout' });
+    expect(within(record).getByText("Stripe (the driver's connected account)")).toBeTruthy();
+    expect(screen.queryByText('No UPI on file')).toBeNull();
+    expect(screen.queryByText('Missing')).toBeNull();
+  });
+});
