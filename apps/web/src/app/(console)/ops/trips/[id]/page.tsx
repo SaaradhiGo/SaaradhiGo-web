@@ -38,6 +38,7 @@ import {
 import { plural } from '@/lib/plural';
 import { docDate } from '@/lib/area/format';
 import { SHIFT_WORD } from '@/lib/fleet';
+import { classWord } from '@/lib/pricingWords';
 
 /**
  * One trip, as the answer to a question.
@@ -388,7 +389,7 @@ export default function TripDetailPage() {
               <Facts>
                 <Fact label="Registration">{data.vehicle.vehicle_number ?? '—'}</Fact>
                 <Fact label="Make">{[data.vehicle.brand, data.vehicle.model, data.vehicle.color].filter(Boolean).join(' · ') || '—'}</Fact>
-                <Fact label="Category">{data.vehicle.type ?? '—'}</Fact>
+                <Fact label="Category">{data.vehicle.type ? classWord(data.vehicle.type) : '—'}</Fact>
                 <Fact label="Insurance">{docDate(data.vehicle.insurance_expiry)}</Fact>
                 <Fact label="Permit">{docDate(data.vehicle.permit_expiry)}</Fact>
                 <Fact label="Fitness">{docDate(data.vehicle.fitness_expiry)}</Fact>

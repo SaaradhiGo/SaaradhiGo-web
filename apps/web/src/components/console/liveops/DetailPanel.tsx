@@ -9,6 +9,7 @@ import {
   STATUS_WORDS, TRIP_STATE_WORDS, ackRemaining, ackText, ageText, cellSentence, secondsSince, sosLabel,
   type Dot, type HeatCell, type LiveAlert, type LiveTrip, type RosterRow,
 } from '@/lib/liveOps';
+import { classWord } from '@/lib/pricingWords';
 
 /**
  * What was clicked, floating over the right of the map (the map never shrinks for it).
@@ -80,6 +81,7 @@ export function DetailPanel({
   } else if (detail.kind === 'driver') {
     const d = detail.dot;
     const who = detail.who;
+    const code = who?.vehicle_type || d.vehicle_class;
     const ref = (d as { driver_ref?: string }).driver_ref || '';
     // Round 19: the name and plate from the live map's driver list (masked there unless pii.view).
     title = who?.name || ref || 'Driver';
@@ -88,7 +90,7 @@ export function DetailPanel({
       <>
         <p className="lo-detail__row"><span>Driver</span>{linkOr(driverHref(d.driver_id), who?.name || ref || 'Open profile')}</p>
         <p className="lo-detail__row"><span>Status</span>{STATUS_WORDS[d.status]}</p>
-        <p className="lo-detail__row"><span>Vehicle</span><span className="capitalize">{who?.vehicle_type || d.vehicle_class || '—'}</span></p>
+        <p className="lo-detail__row"><span>Vehicle</span><span>{code ? classWord(code) : '—'}</span></p>
         {who?.plate ? <p className="lo-detail__row"><span>Plate</span>{who.plate}</p> : null}
         <p className="lo-detail__row"><span>Updated</span>{ageText(secondsSince(d.updated_at, now))} ago</p>
         {d.trip_id ? <p className="lo-detail__row"><span>Trip</span>{linkOr(tripHref(d.trip_id), (d as { trip_ref?: string }).trip_ref || 'Trip')}</p> : null}

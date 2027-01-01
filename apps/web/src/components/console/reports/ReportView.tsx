@@ -14,7 +14,7 @@ import { useDensity } from '@/lib/consolePrefs';
 import {
   type Catalogue, type ReportBody, type ReportColumn, type ReportCountry, type ReportFilters, type Row, CHART_DEFAULT,
   GRANULARITIES, MAX_RANGE_DAYS, chartableColumns, currenciesOf, exportPath,
-  filtersFromParams, filtersToQuery, formatCell, granularityNote, groupWord, pivot, presetRange,
+  filtersFromParams, filtersToQuery, formatCell, granularityNote, pivot, presetRange, vehicleGroupWord, vehicleRow,
   periodLabel, rangeProblem, reportPath, rowsOfCurrency, todayLocal,
 } from '@/lib/reports';
 import { Download } from '@/components/console/icons';
@@ -24,6 +24,7 @@ import {
 import { MetricCard } from '@/components/console/kit/MetricCard';
 import { PageHead } from '@/components/console/kit/ListBits';
 import { ListPage, type ListColumn } from '@/components/console/kit/ListPage';
+import { classWord } from '@/lib/pricingWords';
 import { CohortTable, Funnel, StackedBars } from './charts';
 
 /**
@@ -81,7 +82,7 @@ function Filters({
           <label className="ops-form__label" htmlFor="rp-vehicle">Vehicle</label>
           <select id="rp-vehicle" className="ops-select" value={draft.vehicle} onChange={(e) => set({ vehicle: e.target.value })}>
             <option value="">All classes</option>
-            {catalogue?.vehicle_types.map((v) => <option key={v} value={v}>{v}</option>)}
+            {catalogue?.vehicle_types.map((v) => <option key={v} value={v}>{classWord(v)}</option>)}
           </select>
         </div>
       ) : null}
@@ -217,7 +218,7 @@ function ChartPanel({ body, metricKey, setMetric }: {
       <div className="rp-charts">
         {currencies.map((cur) => (
           <StackedBars key={cur ?? 'all'} column={column} currency={cur} granularity={g}
-            pivot={pivot(rowsOfCurrency(body.rows, cur), column.key, 'All')}
+            pivot={pivot(rowsOfCurrency(body.rows, cur).map(vehicleRow), column.key, 'All')}
             title={cur ? `${column.label} · ${cur}` : column.label} />
         ))}
       </div>
@@ -297,7 +298,7 @@ function ReportInner() {
     const dims: Column<Row>[] = [
       { key: 'period', label: 'Period', width: '7.5rem', sortValue: (r) => r.period, render: (r) => periodLabel(r.period, body.params.granularity) + (body.params.granularity === 'day' ? ` ${r.period.slice(0, 4)}` : '') },
     ];
-    if (body.params.group_by === 'vehicle') dims.push({ key: 'vehicle', label: 'Vehicle', sortValue: (r) => String(r.vehicle ?? ''), render: (r) => groupWord(String(r.vehicle ?? '—')) });
+    if (body.params.group_by === 'vehicle') dims.push({ key: 'vehicle', label: 'Vehicle', sortValue: (r) => String(r.vehicle ?? ''), render: (r) => vehicleGroupWord(String(r.vehicle ?? '—')) });
     if (body.params.group_by === 'city') dims.push({ key: 'city', label: 'City', sortValue: (r) => String(r.city ?? ''), render: (r) => String(r.city ?? '—') });
     if (body.report.money) dims.push({ key: 'currency', label: 'Currency', width: '6rem', sortValue: (r) => String(r.currency ?? ''), render: (r) => String(r.currency ?? '') });
     return [

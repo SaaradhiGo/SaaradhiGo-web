@@ -6,12 +6,19 @@ import { vehicleClassLabel } from '@/lib/vehicles';
  * Sedan, SUV), "All classes" for a plan that covers every class, and city names, never keys such
  * as "hatchback", "*" or "IN-TG-HYD".
  */
-const RIDER_NAMES: Record<string, string> = { hatchback: 'Mini', mini: 'Mini', suv: 'SUV', xl: 'XL', auto: 'Auto', bike: 'Bike' };
+const RIDER_NAMES: Record<string, string> = {
+  auto: 'Auto', auto_rickshaw: 'Auto', bike: 'Bike', hatchback: 'Mini', mini: 'Mini', sedan: 'Sedan',
+  sedan_ac: 'Sedan', suv: 'SUV', standard: 'Standard', xl: 'XL',
+};
 
+/** The class codes an operator can filter by, in the order riders see them. */
+export const VEHICLE_CODES = ['auto', 'hatchback', 'sedan', 'suv', 'bike', 'standard', 'xl'];
+
+/** The rider-facing name of a vehicle class code; an unknown code reads as title-cased words. */
 export function classWord(key: string): string {
   const k = (key || '').trim().toLowerCase();
   if (!k || k === '*') return 'All classes';
-  return RIDER_NAMES[k] ?? vehicleClassLabel(k);
+  return RIDER_NAMES[k] ?? k.split(/[_\s-]+/).filter(Boolean).map(vehicleClassLabel).join(' ');
 }
 
 /** Names for places an operator may not hold but still sees on a pricing page. */

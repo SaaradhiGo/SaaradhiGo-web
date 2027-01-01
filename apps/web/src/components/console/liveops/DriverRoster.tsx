@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { rosterMatches, type RosterRow } from '@/lib/liveOps';
+import { classWord } from '@/lib/pricingWords';
 
 const STATUS_WORDS: Record<string, string> = { online: 'Online', on_trip: 'On a trip', offline: 'Offline' };
 
@@ -43,7 +44,7 @@ export function DriverRoster({ rows, error, selectedId, onPick }: {
               <span className={`lo-swatch lo-swatch--${r.status ?? 'online'}`} aria-hidden="true" />
               <span className="lo-roster__who">
                 <span className="lo-roster__name">{r.name || 'Driver'}</span>
-                <span className="lo-roster__car">{[r.plate, r.vehicle_type].filter(Boolean).join(' · ')}</span>
+                <span className="lo-roster__car">{[r.plate, r.vehicle_type ? classWord(r.vehicle_type) : ''].filter(Boolean).join(' · ')}</span>
               </span>
               <span className="lo-roster__status">{STATUS_WORDS[r.status ?? ''] ?? r.status}</span>
             </button>

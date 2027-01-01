@@ -21,6 +21,7 @@
  */
 import { can, type AdminAccess } from './adminScope';
 import { exponentOf, formatMinor, formatWhole, parseMajorToMinor } from './trips';
+import { classWord } from '@/lib/pricingWords';
 
 // ---------------------------------------------------------------------------
 // Capabilities
@@ -587,7 +588,7 @@ export function termsWords(c: Pick<Campaign, 'kind' | 'config' | 'currency'>): s
     return `${code} · ${off}`;
   }
   if (c.kind === 'driver_incentive') {
-    const filters = [cfg.zone_code, cfg.vehicle_type,
+    const filters = [cfg.zone_code, cfg.vehicle_type ? classWord(cfg.vehicle_type) : '',
       cfg.hour_from !== null && cfg.hour_from !== undefined ? `${cfg.hour_from}:00 to ${cfg.hour_to}:00` : '']
       .filter(Boolean).join(', ');
     return `${cfg.target_trips ?? '?'} trips, ${money(cfg.reward_minor)} reward${filters ? ` (${filters})` : ''}`;

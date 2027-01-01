@@ -28,6 +28,7 @@ import {
 } from '@/components/console/kit/ListBits';
 import { Drawer, Fact, Facts, Skeleton } from '@/components/console/ui';
 import { plural } from '@/lib/plural';
+import { VEHICLE_CODES, classWord } from '@/lib/pricingWords';
 
 /**
  * Trips: find one, or a set of them, and act, with the trip beside the list
@@ -296,7 +297,7 @@ function TripsInner() {
   }
   if (filters.scope) chips.push({ key: 'scope', label: `City: ${cities.find((c) => c.code === filters.scope)?.name ?? filters.scope}`, onRemove: drop({ scope: '' }) });
   if (filters.paymentMethod) chips.push({ key: 'pay', label: `Paid by ${filters.paymentMethod}`, onRemove: drop({ paymentMethod: '' }) });
-  if (filters.vehicleType) chips.push({ key: 'veh', label: `Vehicle: ${filters.vehicleType}`, onRemove: drop({ vehicleType: '' }) });
+  if (filters.vehicleType) chips.push({ key: 'veh', label: `Vehicle: ${filters.vehicleType.split(',').map(classWord).join(', ')}`, onRemove: drop({ vehicleType: '' }) });
   if (filters.plate) chips.push({ key: 'plate', label: `Plate: ${filters.plate}`, onRemove: drop({ plate: '' }) });
   if (filters.stuck) chips.push({ key: 'stuck', label: 'Stuck', onRemove: drop({ stuck: false }) });
   if (filters.stale) chips.push({ key: 'stale', label: 'Stale', onRemove: drop({ stale: false }) });
@@ -407,7 +408,10 @@ function TripsInner() {
                     {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>
                   <label className="ops-form__label" htmlFor="f-vehicle">Vehicle</label>
-                  <input id="f-vehicle" className="ops-select" placeholder="e.g. sedan" value={draft.vehicleType} onChange={(e) => setDraft({ ...draft, vehicleType: e.target.value.trim() })} size={10} />
+                  <select id="f-vehicle" className="ops-select" value={draft.vehicleType} onChange={(e) => setDraft({ ...draft, vehicleType: e.target.value.trim() })} size={10}>
+                    <option value="">Any vehicle</option>
+                    {VEHICLE_CODES.map((c) => <option key={c} value={c}>{classWord(c)}</option>)}
+                  </select>
                   <label className="ops-form__label" htmlFor="f-plate">Plate</label>
                   <input id="f-plate" className="ops-select" placeholder="Part of the plate" value={draft.plate} maxLength={20} onChange={(e) => setDraft({ ...draft, plate: e.target.value })} size={14} />
                   <label className="ops-form__label" htmlFor="f-id">Trip reference</label>
@@ -562,7 +566,7 @@ function TripRecord({ row, showMoney, onClose, onChanged }: {
                       {' · '}<Revealable value={data.driver.phone_number ?? '—'} label="driver phone" target={target} field="driver_phone" compact />
                     </span>
                   ) : 'Unassigned'],
-                  ['Vehicle', data.vehicle ? [data.vehicle.type, data.vehicle.vehicle_number].filter(Boolean).join(' · ') || '—' : '—'],
+                  ['Vehicle', data.vehicle ? [data.vehicle.type ? classWord(data.vehicle.type) : null, data.vehicle.vehicle_number].filter(Boolean).join(' · ') || '—' : '—'],
                   ['Pickup', <Revealable key="p" value={data.pickup.address ?? row.pickup_locality ?? '—'} label="exact pickup address" target={target} field="pickup_address" />],
                   ['Drop', <Revealable key="dr" value={data.destination.address ?? row.drop_locality ?? '—'} label="exact drop address" target={target} field="destination_address" />],
                   ['Distance', data.fare.distance_km ? `${Number(data.fare.distance_km).toFixed(1)} km${data.fare.distance_estimated ? ' (distance estimated)' : ''}` : '—'],
