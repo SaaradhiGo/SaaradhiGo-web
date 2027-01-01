@@ -123,6 +123,8 @@ type TripDetail = {
   fare_minor?: {
     currency: string; estimated_minor: number | null; final_minor: number | null; charged_minor: number;
     cancellation_fee_minor: number; tax_minor: number | null; tax_stub: boolean;
+    // Round 21: a US (additive-tax) trip's sales tax and per-trip fee; null for India.
+    sales_tax_minor?: number | null; regulatory_fee_minor?: number | null; pretax_minor?: number | null;
     breakdown: {
       base_minor: number; distance_minor: number; time_minor: number; surge_multiplier: string;
       night_surge_multiplier: string | null; gross_minor: number | null; promo_discount_minor: number | null;
@@ -479,7 +481,12 @@ export default function TripDetailPage() {
                     <Fact label="Fare total">{minor(data.fare_minor.breakdown.total_minor)}</Fact>
                   </>
                 ) : <Fact label="Breakdown"><span className="muted">No fare snapshot was recorded</span></Fact>}
-                <Fact label="Tax">{data.fare_minor.tax_minor != null ? minor(data.fare_minor.tax_minor) : '—'} <span className="muted">(GST stub, per receipt)</span></Fact>
+                {data.fare_minor.sales_tax_minor != null ? (
+                  <>
+                    <Fact label="Sales tax">{minor(data.fare_minor.sales_tax_minor)}</Fact>
+                    <Fact label="Regulatory fee">{minor(data.fare_minor.regulatory_fee_minor ?? 0)}</Fact>
+                  </>
+                ) : <Fact label="Tax">{data.fare_minor.tax_minor != null ? minor(data.fare_minor.tax_minor) : '—'} <span className="muted">(GST stub, per receipt)</span></Fact>}
                 {data.fare_minor.cancellation_fee_minor ? <Fact label="Cancellation fee">{minor(data.fare_minor.cancellation_fee_minor)}</Fact> : null}
                 {/* With the fare card, what the rider paid is said there; "Charged" here read as the rider's payment on promo trips. */}
                 {data.fare_card ? null : <Fact label="Charged"><b>{minor(data.fare_minor.charged_minor)}</b>{data.fare_minor.final_minor == null ? <span className="muted"> (quoted fare)</span> : null}</Fact>}

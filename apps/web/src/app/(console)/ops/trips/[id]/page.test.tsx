@@ -58,6 +58,26 @@ describe('trip record page', () => {
     expect(screen.getByRole('link', { name: 'Rao Cabs' }).getAttribute('href')).toBe('/ops/fleet/owners/4');
   });
 
+  it('names sales tax and the regulatory fee on a US trip, and keeps the GST line for India', async () => {
+    const base = { currency: 'USD', estimated_minor: 2952, final_minor: 2952, charged_minor: 2952, cancellation_fee_minor: 0, tax_minor: 0, tax_stub: true, breakdown: null };
+    const us = { ...base, sales_tax_minor: 300, regulatory_fee_minor: 150, pretax_minor: 2502 };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: 'success', data: { ...DETAIL, fare_minor: us } }) })));
+    render(<Page />);
+    await screen.findByText('HYD-261116-K7Q4');
+    fireEvent.click(screen.getByRole('tab', { name: 'Money' }));
+    expect(await screen.findByText('Sales tax')).toBeTruthy();
+    expect(screen.getByText('Regulatory fee')).toBeTruthy();
+    expect(screen.queryByText('(GST stub, per receipt)')).toBeNull();
+    cleanup();
+    const india = { ...base, currency: 'INR', sales_tax_minor: null, regulatory_fee_minor: null, pretax_minor: null };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: 'success', data: { ...DETAIL, fare_minor: india } }) })));
+    render(<Page />);
+    await screen.findByText('HYD-261116-K7Q4');
+    fireEvent.click(screen.getByRole('tab', { name: 'Money' }));
+    expect(await screen.findByText('(GST stub, per receipt)')).toBeTruthy();
+    expect(screen.queryByText('Sales tax')).toBeNull();
+  });
+
   it('has no fleet panel for a driver-owned car', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: 'success', data: { ...DETAIL, fleet: null } }) })));
     render(<Page />);
