@@ -11,6 +11,7 @@ import {
 import { Column, DataTable, Empty, Pill } from '@/components/console/ui';
 import type { Density } from '@/lib/consolePrefs';
 import { plural } from '@/lib/plural';
+import { classWord } from '@/lib/pricingWords';
 
 /**
  * The list view: everything on the map, as tables.
@@ -100,7 +101,7 @@ function DriverTable({ dots, density, now, href }: { dots: Dot[]; density: Densi
       },
     },
     { key: 'status', label: 'Status', width: '9rem', sortValue: (d) => d.status, render: (d) => <Pill tone={STATUS_TONE[d.status]}>{STATUS_WORDS[d.status]}</Pill> },
-    { key: 'vehicle', label: 'Vehicle', hideBelow: 1100, sortValue: (d) => d.vehicle_class ?? '', render: (d) => <span className="capitalize">{d.vehicle_class ?? '—'}</span> },
+    { key: 'vehicle', label: 'Vehicle', hideBelow: 1100, sortValue: (d) => (d.vehicle_class ? classWord(d.vehicle_class) : ''), render: (d) => (d.vehicle_class ? classWord(d.vehicle_class) : '—') },
     { key: 'city', label: 'City', hideBelow: 1100, sortValue: (d) => d.city ?? '', render: (d) => d.city ?? '—' },
     { key: 'pos', label: 'Position', render: (d) => positionText(d.lat, d.lng, 4) },
     { key: 'trip', label: 'Trip', width: '6rem', num: true, sortValue: (d) => d.trip_id ?? 0, render: (d) => (d.trip_id ? refFrom(d, 'trip_ref', 'Trip') : '—') },
@@ -141,7 +142,7 @@ function TripTable({ trips, density, href }: { trips: LiveTrip[]; density: Densi
         </>
       ),
     },
-    { key: 'vehicle', label: 'Vehicle', hideBelow: 1100, sortValue: (t) => t.vehicle_class ?? '', render: (t) => <span className="capitalize">{t.vehicle_class ?? '—'}</span> },
+    { key: 'vehicle', label: 'Vehicle', hideBelow: 1100, sortValue: (t) => (t.vehicle_class ? classWord(t.vehicle_class) : ''), render: (t) => (t.vehicle_class ? classWord(t.vehicle_class) : '—') },
     { key: 'city', label: 'City', hideBelow: 1100, sortValue: (t) => t.city ?? '', render: (t) => t.city ?? '—' },
     { key: 'pickup', label: 'Pickup (to ~100 m)', render: (t) => positionText(t.pickup_lat, t.pickup_lng, 3) },
     { key: 'drop', label: 'Drop (to ~100 m)', hideBelow: 1280, render: (t) => positionText(t.drop_lat, t.drop_lng, 3) },

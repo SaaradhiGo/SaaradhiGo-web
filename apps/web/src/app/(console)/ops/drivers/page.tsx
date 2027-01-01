@@ -31,7 +31,7 @@ import {
 import { Drawer, Fact, Facts, Skeleton } from '@/components/console/ui';
 import { docDate } from '@/lib/area/format';
 import { DocExpiry } from '@/components/console/DocExpiry';
-import { classWord } from '@/lib/pricingWords';
+import { classWord, VEHICLE_CODES } from '@/lib/pricingWords';
 import { plural } from '@/lib/plural';
 
 /**
@@ -224,7 +224,7 @@ function DriversInner() {
       const band = RATING_BANDS.find(([min, max]) => min === filters.ratingMin && max === filters.ratingMax);
       chips.push({ key: 'rating', label: band ? `Rating ${band[2].toLowerCase()}` : `Rating ${filters.ratingMin || '0'} to ${filters.ratingMax || '5'}`, onRemove: drop({ ratingMin: '', ratingMax: '' }) });
     }
-    if (filters.vehicleType) chips.push({ key: 'veh', label: `Vehicle: ${filters.vehicleType}`, onRemove: drop({ vehicleType: '' }) });
+    if (filters.vehicleType) chips.push({ key: 'veh', label: `Vehicle: ${filters.vehicleType.split(',').map(classWord).join(', ')}`, onRemove: drop({ vehicleType: '' }) });
     if (filters.joinedFrom || filters.joinedTo) chips.push({ key: 'joined', label: `Joined ${filters.joinedFrom || '…'} to ${filters.joinedTo || '…'}`, onRemove: drop({ joinedFrom: '', joinedTo: '' }) });
     if (filters.approved) chips.push({ key: 'approved', label: filters.approved === 'false' ? 'Not yet approved' : 'Approved', onRemove: drop({ approved: '' }) });
     if (filters.status) chips.push({ key: 'status', label: `Status: ${filters.status}`, onRemove: drop({ status: '' }) });
@@ -316,7 +316,10 @@ function DriversInner() {
                 </div>
                 <div className="ops-form__row">
                   <label className="ops-form__label" htmlFor="f-vehicle">Vehicle</label>
-                  <input id="f-vehicle" className="ops-select" placeholder="e.g. sedan" value={draft.vehicleType} onChange={(e) => setDraft({ ...draft, vehicleType: e.target.value })} size={10} />
+                  <select id="f-vehicle" className="ops-select" value={draft.vehicleType} onChange={(e) => setDraft({ ...draft, vehicleType: e.target.value })} size={10}>
+                    <option value="">Any vehicle</option>
+                    {VEHICLE_CODES.map((c) => <option key={c} value={c}>{classWord(c)}</option>)}
+                  </select>
                   <label className="ops-form__label" htmlFor="f-expiring">Documents expiring within</label>
                   <select id="f-expiring" className="ops-select" value={draft.expiringWithin} onChange={(e) => setDraft({ ...draft, expiringWithin: e.target.value })}>
                     {EXPIRY_WINDOWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

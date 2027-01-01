@@ -15,6 +15,7 @@ import { formatMinor, interpretWrite } from '@/lib/trips';
 import { Drawer, ErrorState, Fact, Facts, Pill, Skeleton } from '@/components/console/ui';
 import { BudgetBar, StateTag, WhoQualifies } from '@/components/console/promotions';
 import { messageOf, type Notice } from '@/components/console/notifications';
+import { classWord } from '@/lib/pricingWords';
 
 /**
  * The campaign drawer: a form for a draft (with the cost it commits the platform to, counted as you
@@ -550,7 +551,7 @@ function FormBody({ kind, form, set, err, places, options, currency, cost, words
             {field('pm-vclass', 'Only one vehicle class (optional)', undefined, (
               <select id="pm-vclass" className="ops-select" value={form.vehicleType} onChange={(e) => set('vehicleType', e.target.value)}>
                 <option value="">Any class</option>
-                {(options?.vehicle_types ?? []).map((v) => <option key={v} value={v}>{v}</option>)}
+                {(options?.vehicle_types ?? []).map((v) => <option key={v} value={v}>{classWord(v)}</option>)}
               </select>
             ))}
           </div>

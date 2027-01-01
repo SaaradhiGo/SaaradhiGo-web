@@ -16,6 +16,7 @@
 import { formatAge } from '@/lib/commandCentre';
 import { AdminAccess, can } from '@/lib/adminScope';
 import { plural } from '@/lib/plural';
+import { classWord } from '@/lib/pricingWords';
 
 // ---------------------------------------------------------------------------
 // Capabilities
@@ -201,7 +202,7 @@ export function rosterMatches(row: RosterRow, query: string): boolean {
 /** The words on a marker: "Priya K. · TS09••12 · Sedan · On a trip". */
 export function rosterLabel(row: RosterRow | undefined, statusWord: string): string | null {
   if (!row) return null;
-  return [row.name || 'Driver', row.plate, row.vehicle_type, statusWord].filter(Boolean).join(' · ');
+  return [row.name || 'Driver', row.plate, row.vehicle_type ? classWord(row.vehicle_type) : '', statusWord].filter(Boolean).join(' · ');
 }
 
 export function snapshotUrl(city: string | null): string {

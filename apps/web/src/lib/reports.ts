@@ -11,6 +11,7 @@
  *   * the query string, the URL and the API path have one mapping.
  */
 import { formatAge } from '@/lib/commandCentre';
+import { classWord } from '@/lib/pricingWords';
 import { consoleToday } from './consoleToday';
 import { formatMinor } from './trips';
 
@@ -222,6 +223,16 @@ export function periodLabel(period: string, granularity: Granularity): string {
 // ---------------------------------------------------------------------------
 // Chart data
 // ---------------------------------------------------------------------------
+
+/** A vehicle class in a report, by its rider-facing name. */
+export function vehicleGroupWord(name: string): string {
+  return name === 'unattributed' || name === '—' ? groupWord(name) : classWord(name);
+}
+
+/** A row with its vehicle class named, for a chart's legend. */
+export function vehicleRow(r: Row): Row {
+  return r.vehicle ? { ...r, vehicle: vehicleGroupWord(String(r.vehicle)) } : r;
+}
 
 export type Series = { name: string; values: Array<number | null> };
 export type Pivot = { periods: string[]; series: Series[] };

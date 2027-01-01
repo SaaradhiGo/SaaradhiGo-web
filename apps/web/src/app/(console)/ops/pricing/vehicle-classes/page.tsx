@@ -10,6 +10,7 @@ import { RecordFacts, RecordSection } from '@/components/console/kit/ListBits';
 import { RecordPanel } from '@/components/console/kit/RecordPanel';
 import { StatusChip } from '@/components/console/kit/StatusChip';
 import { plural } from '@/lib/plural';
+import { classWord } from '@/lib/pricingWords';
 
 /** Vehicle classes: what a driver can register, and where a fare card prices it. */
 type ClassRow = {
@@ -100,7 +101,7 @@ export default function VehicleClassesPage() {
   const canEdit = data?.can_edit ?? false;
   const open = rows.find((r) => r.id === openId) ?? null;
   const columns: ListColumn<ClassRow>[] = [
-    { key: 'class', label: 'Class', primary: true, render: (r) => <>{r.code}<br /><span className="muted">{r.description}</span></> },
+    { key: 'class', label: 'Class', primary: true, render: (r) => <>{classWord(r.code)}<br /><span className="muted">{r.description}</span></> },
     {
       key: 'priced', label: 'Priced in',
       render: (r) => (

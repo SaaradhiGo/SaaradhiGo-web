@@ -10,6 +10,7 @@ import { DocDateCell, Field, FormDrawer, Loaded } from '@/components/console/fle
 import {
   APPROVAL_TONE, DOC_KEYS, DOC_LABEL, type FleetOwner, type FleetVehicle, docState, errorText, fuelWord, ownerName, useFleetList,
 } from '@/lib/fleet';
+import { classWord } from '@/lib/pricingWords';
 
 const worst = (v: FleetVehicle) => DOC_KEYS.map((k) => docState(v.expiries[k])).filter(Boolean)
   .sort((a, b) => a!.days - b!.days)[0] ?? null;
@@ -92,7 +93,7 @@ export default function FleetVehiclesPage() {
             <Facts>
               <Fact label="Car">{[sel.make, sel.model, sel.colour].filter(Boolean).join(' · ') || '—'}</Fact>
               <Fact label="Owner">{owner(sel.fleet_owner_id)}</Fact>
-              <Fact label="Class">{sel.vehicle_type}</Fact>
+              <Fact label="Class">{sel.vehicle_type ? classWord(sel.vehicle_type) : '—'}</Fact>
               <Fact label="Fuel">{fuelWord(sel.fuel_type)}{sel.battery_kwh ? ` · ${sel.battery_kwh} kWh` : ''}{sel.rated_range_km ? ` · ${sel.rated_range_km} km range` : ''}</Fact>
               <Fact label="Approval"><StatusChip tone={APPROVAL_TONE[sel.approval_status] ?? 'neutral'}>{sel.approval_status}</StatusChip></Fact>
             </Facts>
