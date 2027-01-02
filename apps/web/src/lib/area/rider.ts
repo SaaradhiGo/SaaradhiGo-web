@@ -73,6 +73,8 @@ export type Trip = {
     total?: string; currency?: string; company: { name: string; address?: string; gstin?: string; cin?: string };
     /** 13 Nov: 'Receipt' while the market's entity is not GST-registered, else 'Tax invoice'. */
     title?: string | null;
+    /** Round 22: 'receipt' or 'tax_invoice'; the title is in the rider's language, so branch on this. */
+    kind?: 'receipt' | 'tax_invoice' | null;
     /** 12 Nov: the lines before tax, the taxable value, the tax and the total, adding up exactly. */
     breakdown?: FareLines | null } | null;
   /** 15 Nov: refunds on the trip (own rider only); `processing` until the provider confirms. */

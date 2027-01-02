@@ -229,7 +229,7 @@ function Invoice({ t }: { t: Trip }) {
     <section className="acol" style={{ gap: 4, marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--c-border)' }}
       aria-labelledby="inv-title" data-testid="invoice">
       <h2 className="a20" id="inv-title">{tr(inv.title ?? 'Tax invoice')}</h2>
-      {row(tr(inv.title === 'Receipt' ? 'Receipt number' : 'Invoice number'), inv.number)}
+      {row(tr((inv.kind ? inv.kind === 'receipt' : inv.title === 'Receipt') ? 'Receipt number' : 'Invoice number'), inv.number)}
       {row(tr('Issued to'), inv.rider_name)}
       <div className="a14 amut" style={{ padding: '4px 0' }}>
         {inv.company.name && <div className="ab" style={{ color: 'var(--c-text)' }}>{inv.company.name}</div>}
