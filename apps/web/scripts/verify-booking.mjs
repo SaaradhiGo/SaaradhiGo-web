@@ -15,7 +15,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const APP = process.env.SITE || 'https://qa.saaradhigo.com';
+const APP = process.env.SITE || 'https://www.qa.saaradhigo.com';
 const PHONE = process.env.GUEST_PHONE || '9999000001';
 const CODE = process.env.GUEST_CODE || '100001';
 const BOOK = process.env.BOOK_FOR_REAL === '1';

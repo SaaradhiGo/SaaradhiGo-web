@@ -21,7 +21,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const APP = process.env.SITE || 'https://qa.saaradhigo.com';
+const APP = process.env.SITE || 'https://www.qa.saaradhigo.com';
 const OUT = process.argv[2] || (process.env.VERIFY_OUT || '.verify-out') + '/sitecert';
 const AXE = fs.readFileSync(
   'C:/Users/srini/OneDrive/Documents/SaaradhiGo/SaaradhiGo-web/apps/web/node_modules/axe-core/axe.min.js',

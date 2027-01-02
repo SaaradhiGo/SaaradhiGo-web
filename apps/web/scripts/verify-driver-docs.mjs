@@ -14,7 +14,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const APP = process.env.SITE || 'https://qa.saaradhigo.com';
+const APP = process.env.SITE || 'https://www.qa.saaradhigo.com';
 const FIXTURE =
   (process.env.VERIFY_OUT || '.verify-out') + '/fixtures/qa-document.jpg';
 
