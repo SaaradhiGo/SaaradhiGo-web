@@ -286,6 +286,15 @@ export type MfaSetup = {
  * guesses which principal is active, because guessing is how a rider session
  * would end up being sent to an operator endpoint.
  */
+/** The extra facts an error envelope may carry: the MFA setup, or (round 22) that the number on
+ *  another account may be signed in with instead. Both fetch paths use it. */
+export function errorDetail(err: any): ApiError['detail'] {
+  const detail: NonNullable<ApiError['detail']> = {};
+  if (err?.setup && typeof err.setup === 'object') detail.setup = err.setup as MfaSetup;
+  if (typeof err?.can_sign_in_with_phone === 'boolean') detail.canSignInWithPhone = err.can_sign_in_with_phone;
+  return Object.keys(detail).length ? detail : null;
+}
+
 async function call<T>(
   method: string,
   path: string,
@@ -322,7 +331,7 @@ async function call<T>(
       authored ? err.message : `HTTP ${resp.status}`,
       authored,
       typeof err.field === 'string' && err.field !== 'general' ? err.field : null,
-      err.setup && typeof err.setup === 'object' ? { setup: err.setup as MfaSetup } : null,
+      errorDetail(err),
     );
   }
   // Standard backend envelope: {status, data} for success
@@ -403,8 +412,7 @@ async function callForm<T>(
       authored ? err.message : `HTTP ${resp.status}`,
       authored,
       typeof err.field === 'string' && err.field !== 'general' ? err.field : null,
-      // Round 22: a rider's own number on another account may be signed in with instead.
-      typeof err.can_sign_in_with_phone === 'boolean' ? { canSignInWithPhone: err.can_sign_in_with_phone } : null,
+      errorDetail(err),
     );
   }
   return (json?.data ?? json) as T;
