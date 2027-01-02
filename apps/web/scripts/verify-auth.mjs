@@ -15,7 +15,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const APP = process.env.SITE || 'https://qa.saaradhigo.com';
+const APP = process.env.SITE || 'https://www.qa.saaradhigo.com';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@saaradhigo.com';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const RIDER_EMAIL = process.env.RIDER_EMAIL || 'qa.rider@saaradhigo.com';

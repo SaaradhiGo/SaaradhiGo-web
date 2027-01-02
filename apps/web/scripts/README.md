@@ -12,7 +12,7 @@ npm run verify:driver-docs
 npm run verify:site
 ```
 
-Every script defaults to `https://qa.saaradhigo.com`. Override with `SITE`:
+Every script defaults to `https://www.qa.saaradhigo.com`. Override with `SITE`:
 
 ```
 SITE=https://www.qa.saaradhigo.com npm run verify:auth
