@@ -45,6 +45,8 @@ export function FareLinesList({ lines, compact = false }: { lines: FareLines; co
         <>
           {lines.tip ? row('tip', tr('Tip (100% to your driver)'), lines.tip) : null}
           {row('total', tr('Total charged'), lines.total_charged, true)}
+          {/* Round 22: waiting above the card hold (or a carried cancellation fee) is a second charge. */}
+          {(lines.charges ?? []).map((c, i) => row(`c${i}`, tr(c.label), c.amount))}
         </>
       ) : row('total', tr('Total'), lines.total, true)}
       {(lines.refunds ?? []).map((r, i) => (
